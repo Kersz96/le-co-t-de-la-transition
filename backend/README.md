@@ -36,6 +36,29 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
+## Déploiement pas à pas sur Render (instance de production)
+
+Instance de production actuelle : `https://le-cout-de-la-transition.onrender.com`
+(pre-remplie dans le champ « URL du service d'explication » du site).
+
+1. Créer la clé API sur [console.mistral.ai](https://console.mistral.ai) (API keys).
+2. Sur [render.com](https://render.com) : **Sign in with GitHub** → **New +** →
+   **Web Service** → connecter le dépôt `Kersz96/le-co-t-de-la-transition`.
+3. Configuration : **Root Directory** = `backend`, **Runtime** = `Docker`,
+   **Region** = `Frankfurt (EU Central)`, **Instance Type** = `Free`.
+4. Variables d'environnement :
+   - `MISTRAL_API_KEY` = la clé Mistral (saisie manuelle, jamais commitée) ;
+   - `MISTRAL_MODEL` = `mistral-small-latest` ;
+   - `ALLOWED_ORIGINS` = `https://kersz96.github.io`.
+5. **Create Web Service**, attendre le statut **Live** (3–5 min).
+6. Vérifier `https://<votre-service>.onrender.com/api/health` :
+   `{"status":"ok","configured":true}`.
+7. Sur le site, section « Synthèse » : l'URL est préremplie ; le bouton
+   « Expliquer mes résultats avec l'IA » est alors fonctionnel.
+
+Note : l'instance gratuite se met en veille après ~15 min d'inactivité ; la
+première requête suivante peut prendre 30–60 s.
+
 ## Tests
 
 ```bash
