@@ -48,7 +48,8 @@ const state: SimulatorInputs = {
 };
 
 let results: SimulationResult = simulate(state);
-let explainEndpoint = '';
+const DEFAULT_EXPLAIN_ENDPOINT = 'https://le-cout-de-la-transition.onrender.com';
+let explainEndpoint = DEFAULT_EXPLAIN_ENDPOINT;
 
 const resultSlots = new Map<string, HTMLElement>();
 let summarySlot: HTMLElement;
@@ -536,7 +537,7 @@ function buildPage(): void {
     h('h3', { text: 'Explication par l’IA (optionnelle)' }),
     h('p', {
       class: 'hint',
-      text: 'Un modèle Mistral commente vos résultats déjà calculés. La clé API reste côté serveur : renseignez l’URL de votre backend (voir backend/README.md). Sans URL, le simulateur reste entièrement fonctionnel.',
+      text: 'Un modèle Mistral commente vos résultats déjà calculés. La clé API reste côté serveur. L’URL du backend de production est préremplie ; vous pouvez la remplacer par celle de votre propre instance (voir backend/README.md).',
     }),
     h(
       'div',
@@ -547,6 +548,7 @@ function buildPage(): void {
         h('label', { text: 'URL du service d’explication' }),
         h('input', {
           type: 'text',
+          value: DEFAULT_EXPLAIN_ENDPOINT,
           placeholder: 'https://votre-backend.exemple.fr',
           oninput: (e: Event) => { explainEndpoint = (e.target as HTMLInputElement).value; },
         })
