@@ -41,3 +41,34 @@ dans l'esprit des travaux de Jean-Marc Jancovici et des rapports du GIEC.
 Les estimations produites sont des **ordres de grandeur pédagogiques** basés sur
 des modèles simplifiés et sourcés. Elles ne remplacent ni un audit énergétique
 professionnel, ni un devis, ni un conseil personnalisé.
+
+## Développement
+
+Prérequis : [Bun](https://bun.sh) (ou Node.js 20+).
+
+```bash
+bun install          # installer les dépendances
+bun run dev          # serveur de développement (Vite)
+bunx vitest run      # tests du moteur déterministe
+bunx tsc --noEmit    # vérification de types
+bun run build        # build statique dans dist/
+```
+
+Backend d'explication IA : voir [`backend/README.md`](backend/README.md).
+
+## Déploiement
+
+- **Frontend** : GitHub Pages, déployé automatiquement à chaque push sur
+  `main` via [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
+  URL : `https://kersz96.github.io/le-co-t-de-la-transition/`.
+  Dans les settings du dépôt : **Settings → Pages → Build and deployment →
+  Source : GitHub Actions**.
+- **Backend IA** : à déployer chez un hébergeur externe (Dockerfile fourni),
+  avec `MISTRAL_API_KEY` en variable d'environnement. Son URL se renseigne
+  dans la section « Synthèse » du site.
+
+## Sources
+
+Toutes les valeurs du moteur et leurs niveaux de fiabilité sont documentés
+dans [`SOURCES.md`](SOURCES.md) et affichés dans le site (section « Sources »
+et détail de chaque calcul).
