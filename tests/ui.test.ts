@@ -62,12 +62,19 @@ describe('code couleur unifié, résultats et accessibilité du langage', () => 
     expect(text).not.toContain('NaN');
   });
 
-  it('rend les décors alpins latéraux non interactifs à gauche et à droite', async () => {
+  it('rend les décors latéraux non interactifs (bricolage, atome, mécanique, Alpes, étoiles)', async () => {
     await loadApp();
     const margins = document.querySelector('.alpine-margins');
     expect(margins).not.toBeNull();
     expect(margins!.querySelectorAll('.alpine-rail.left .alpine-vignette svg').length).toBeGreaterThanOrEqual(4);
     expect(margins!.querySelectorAll('.alpine-rail.right .alpine-vignette svg').length).toBeGreaterThanOrEqual(4);
+    const svgText = margins!.textContent ?? '';
+    expect(svgText).toContain('ATELIER · DIY');
+    expect(svgText).toContain('ATOME · kWh');
+    expect(svgText).toContain('MÉCA · 4T');
+    expect(svgText).not.toContain('GALIBIER');
+    expect(svgText).not.toContain('CRÊTE');
+    expect(svgText).not.toContain('IZOARD');
   });
 
   it('le curseur d’isolation met à jour les résultats du Logement et le libellé qualitatif', async () => {
@@ -253,13 +260,22 @@ describe('pied de page (mise à jour, AZ96, WIP) et signalement d’erreur', () 
     creatorBtn!.click();
     expect(document.querySelector('#creator-pending-note')!.textContent).toContain('en préparation');
 
+    const reportButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).filter((b) =>
+      b.textContent?.includes('Signaler une erreur')
+    );
+    expect(reportButtons.length).toBe(1);
+    expect(document.querySelector('#sources button')?.textContent).not.toContain('Signaler');
+
     const reportBtn = document.querySelector<HTMLButtonElement>('#report-error-btn');
     expect(reportBtn).not.toBeNull();
     reportBtn!.click();
 
     const modal = document.querySelector<HTMLElement>('#report-modal');
     expect(modal).not.toBeNull();
-    expect(modal!.textContent).toContain('romainzimmer@proton.me');
+    expect(modal!.textContent).toContain('AZ96');
+    expect(modal!.textContent).not.toContain('romainzimmer');
+    expect(modal!.textContent).not.toContain('proton.me');
+    expect(modal!.textContent).not.toContain('@');
     expect(modal!.querySelectorAll('.report-kind-btn').length).toBe(4);
     expect(modal!.textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
 

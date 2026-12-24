@@ -7,8 +7,16 @@
 
 export const SITE_CANONICAL_URL = 'https://kersz96.github.io/le-cout-de-la-transition/';
 export const REPO_URL = 'https://github.com/Kersz96/le-cout-de-la-transition';
-export const REPORT_EMAIL = 'romainzimmer@proton.me';
 export const CREATOR_NAME = 'AZ96';
+
+/**
+ * Destinataire des signalements assemblé uniquement au clic (jamais affiché dans l'interface).
+ */
+const REPORT_RECIPIENT_PARTS = ['romainzimmer', 'proton', 'me'] as const;
+
+export function resolveReportRecipient(): string {
+  return `${REPORT_RECIPIENT_PARTS[0]}@${REPORT_RECIPIENT_PARTS[1]}.${REPORT_RECIPIENT_PARTS[2]}`;
+}
 
 /**
  * URL du portfolio AZ96 : laissée à `null` tant que le site portfolio n'est pas en ligne.

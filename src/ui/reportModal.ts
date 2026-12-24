@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { CREATOR_NAME, REPORT_EMAIL } from '../config';
+import { CREATOR_NAME, resolveReportRecipient } from '../config';
 import type { RegionConfig } from '../regions/types';
 import { h } from './dom';
 import { iconSvg } from './icons';
-import { copyToClipboard } from './share';
 
 /**
  * Fenêtre « Signaler une erreur ou proposer une source » inspirée de l'approche sobre
- * et transparente de quelleia.com/signaler, allégée et adaptée au simulateur.
- * Prépare l'envoi vers romainzimmer@proton.me (client mail + copie en un clic pour webmail).
+ * et transparente de quelleia.com/signaler, adaptée simplement au simulateur.
+ * Affiche uniquement AZ96 dans l'interface (aucune adresse e-mail affichée à l'écran).
  */
 
 interface ReportKind {
@@ -121,36 +120,32 @@ export function openReportModal(region: RegionConfig, defaultSection = 'Tout le 
     })
   ) as HTMLSelectElement;
 
-  const buildReportPayload = () => {
-    const message = textarea.value.trim();
-    const subject = `[Le coût de la transition] ${selectedKind.title} (${region.label})`;
-    const body = [
-      `Type : ${selectedKind.title}`,
-      `Localisation active : ${region.label}`,
-      `Section concernée : ${selectedSection}`,
-      `Page : ${window.location.href}`,
-      '',
-      'Message :',
-      message,
-    ].join('\n');
-    return { message, subject, body };
-  };
-
-  const mailtoButton = h(
+  const sendButton = h(
     'button',
     {
       type: 'button',
       class: 'action',
       id: 'report-send-btn',
       onclick: () => {
-        const { message, subject, body } = buildReportPayload();
+        const message = textarea.value.trim();
         if (message.length < 5) {
           feedbackEl.textContent = 'Merci d’écrire quelques mots pour décrire le problème ou la source.';
           feedbackEl.className = 'report-feedback is-error';
           textarea.focus();
           return;
         }
-        const href = `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        const subject = `[Le coût de la transition] ${selectedKind.title} (${region.label})`;
+        const body = [
+          `Type : ${selectedKind.title}`,
+          `Localisation active : ${region.label}`,
+          `Section concernée : ${selectedSection}`,
+          `Page : ${window.location.href}`,
+          '',
+          'Message :',
+          message,
+        ].join('\n');
+
+        const href = `mailto:${resolveReportRecipient()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
         const link = document.createElement('a');
         link.href = href;
         link.style.display = 'none';
@@ -158,38 +153,12 @@ export function openReportModal(region: RegionConfig, defaultSection = 'Tout le 
         link.click();
         link.remove();
 
-        feedbackEl.textContent = `Votre messagerie s’ouvre vers ${REPORT_EMAIL}. Si rien ne s’est ouvert (webmail), utilisez le bouton « Copier le message » juste à côté.`;
+        feedbackEl.textContent = `Votre messagerie s’ouvre pour transmettre votre signalement à ${CREATOR_NAME}. Merci pour votre aide !`;
         feedbackEl.className = 'report-feedback is-ok';
       },
     },
     iconSvg('mail', 17),
-    'Envoyer par e-mail'
-  );
-
-  const copyButton = h(
-    'button',
-    {
-      type: 'button',
-      class: 'action secondary',
-      id: 'report-copy-btn',
-      onclick: async () => {
-        const { message, subject, body } = buildReportPayload();
-        if (message.length < 5) {
-          feedbackEl.textContent = 'Écrivez d’abord votre message avant de le copier.';
-          feedbackEl.className = 'report-feedback is-error';
-          textarea.focus();
-          return;
-        }
-        const fullText = `À : ${REPORT_EMAIL}\nObjet : ${subject}\n\n${body}`;
-        const ok = await copyToClipboard(fullText);
-        feedbackEl.textContent = ok
-          ? `Message et adresse (${REPORT_EMAIL}) copiés ! Il ne reste qu’à coller dans votre webmail.`
-          : `Copie impossible automatiquement — adresse directe : ${REPORT_EMAIL}.`;
-        feedbackEl.className = ok ? 'report-feedback is-ok' : 'report-feedback is-error';
-      },
-    },
-    iconSvg('copy', 16),
-    'Copier pour webmail'
+    'Envoyer le signalement'
   );
 
   const close = () => {
@@ -238,7 +207,7 @@ export function openReportModal(region: RegionConfig, defaultSection = 'Tout le 
         { class: 'modal-body' },
         h('p', {
           class: 'modal-lead',
-          text: `Un chiffre qui ne colle plus à sa source, une aide régionale à actualiser ou un détail à corriger ? Votre signalement est lu directement par ${CREATOR_NAME} (${REPORT_EMAIL}).`,
+          text: `Un chiffre qui ne colle plus à sa source, une aide régionale à actualiser ou un détail à corriger ? Votre signalement est lu directement par ${CREATOR_NAME}.`,
         }),
         h('p', { class: 'report-step-title', text: '1 · De quoi s’agit-il ?' }),
         kindGrid,
@@ -259,11 +228,11 @@ export function openReportModal(region: RegionConfig, defaultSection = 'Tout le 
           ),
           textarea
         ),
-        h('div', { class: 'actions', style: 'margin-top:0.9rem' }, mailtoButton, copyButton),
+        h('div', { class: 'actions', style: 'margin-top:0.9rem' }, sendButton),
         feedbackEl,
         h('p', {
           class: 'modal-footnote',
-          text: `Aucune donnée enregistrée sur un serveur : le message part uniquement depuis votre propre messagerie vers ${REPORT_EMAIL}.`,
+          text: `Lu directement par ${CREATOR_NAME}. Aucune donnée enregistrée sur un serveur : le message part uniquement depuis votre propre messagerie.`,
         })
       )
     )

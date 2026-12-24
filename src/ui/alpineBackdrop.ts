@@ -3,12 +3,14 @@
 import { h } from './dom';
 
 /**
- * Décors latéraux alpins (bandes de marge gauche et droite sur grands écrans) :
- * - Silhouettes de montagnes et cols alpins (clin d'œil au Galibier, Izoard, Mont-Blanc),
- * - Ciel étoilé clairsemé et trame topographique intermittente du haut en bas de la page,
- *   comme un dialogue discret entre les deux rives de l'écran.
- * - Strictement dans la DA rétro-éditoriale (#1c1917, #fffaf0, #efe2cc, #ea7317, #2799a8, #f5be2d).
- * - Non interactif (pointer-events: none), masqué sous 1260 px et en impression PDF.
+ * Décors latéraux sur grands écrans (bandes de marge gauche et droite) :
+ * - Clin d'œil alpin (Alpes, ciel étoilé clairsemé, cap 2050),
+ * - Clins d'œil abstraits dans la même DA rétro-éditoriale :
+ *   • bricolage / apprentissage autodidacte (équerre, compas, carnet schématique),
+ *   • atome / énergie (orbitales géométriques, noyau, onde),
+ *   • mécanique automobile (engrenages imbriqués, schéma piston / vilebrequin).
+ * - Trame discontinue du haut en bas comme un dialogue discret entre les deux marges.
+ * - Non interactif (pointer-events: none), masqué sous 1320 px et à l'impression PDF.
  */
 
 interface VignetteSpec {
@@ -36,18 +38,26 @@ const LEFT_VIGNETTES: VignetteSpec[] = [
     topPct: 24,
     svg: `
       <svg viewBox="0 0 110 175" xmlns="http://www.w3.org/2000/svg">
-        <path d="M55 0 V24" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.3"/>
-        <!-- Col alpin et lacets -->
-        <polygon points="8,118 42,56 76,118" fill="#fffaf0" stroke="#1c1917" stroke-width="1.8" stroke-linejoin="round"/>
-        <polygon points="42,56 54,78 44,82 36,75" fill="#e3f5f7" stroke="#1c1917" stroke-width="1.3" stroke-linejoin="round"/>
-        <polygon points="50,118 78,72 104,118" fill="#f7eedf" stroke="#1c1917" stroke-width="1.8" stroke-linejoin="round"/>
-        <path d="M22 118 C36 108 62 110 48 96 C38 86 68 86 60 76" fill="none" stroke="#ea7317" stroke-width="2" stroke-linecap="round"/>
-        <!-- Panneau de col -->
-        <line x1="82" y1="48" x2="82" y2="70" stroke="#1c1917" stroke-width="1.8"/>
-        <rect x="66" y="34" width="34" height="16" rx="2" fill="#f5be2d" stroke="#1c1917" stroke-width="1.6"/>
-        <text x="83" y="45" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.2" font-weight="700" fill="#1c1917">COL</text>
-        <text x="12" y="136" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="#1c1917" opacity="0.6">GALIBIER · 2642m</text>
-        <path d="M96 92 Q104 92 110 88" fill="none" stroke="#2799a8" stroke-width="1.5" stroke-dasharray="3 4"/>
+        <path d="M55 0 V20" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.3"/>
+        <!-- Clin d'oeil abstrait : bricolage & apprentissage autodidacte -->
+        <!-- Feuille / carnet de croquis géométrique -->
+        <rect x="16" y="34" width="54" height="68" rx="3" fill="#fffaf0" stroke="#1c1917" stroke-width="1.7"/>
+        <line x1="24" y1="48" x2="54" y2="48" stroke="#1c1917" stroke-width="1.4" stroke-linecap="round"/>
+        <line x1="24" y1="57" x2="46" y2="57" stroke="#2799a8" stroke-width="1.4" stroke-linecap="round"/>
+        <!-- Arc de compas d'apprentissage -->
+        <path d="M26 88 A20 20 0 0 1 60 72" fill="none" stroke="#4f4bc9" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <circle cx="44" cy="84" r="3" fill="#f5be2d" stroke="#1c1917" stroke-width="1.3"/>
+        <!-- Équerre de bricolage graduée superposée -->
+        <polygon points="44,116 96,116 96,52" fill="#f5be2d" fill-opacity="0.88" stroke="#1c1917" stroke-width="1.7" stroke-linejoin="round"/>
+        <polygon points="62,106 86,106 86,78" fill="#f3e9db" stroke="#1c1917" stroke-width="1.4" stroke-linejoin="round"/>
+        <line x1="56" y1="116" x2="56" y2="111" stroke="#1c1917" stroke-width="1.3"/>
+        <line x1="68" y1="116" x2="68" y2="111" stroke="#1c1917" stroke-width="1.3"/>
+        <line x1="80" y1="116" x2="80" y2="111" stroke="#1c1917" stroke-width="1.3"/>
+        <!-- Clé / trait outil minimaliste -->
+        <line x1="18" y1="114" x2="34" y2="98" stroke="#ea7317" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="16" cy="116" r="4" fill="#fffaf0" stroke="#1c1917" stroke-width="1.5"/>
+        <text x="16" y="138" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="#1c1917" opacity="0.58">ATELIER · DIY</text>
+        <path d="M96 86 Q104 86 110 82" fill="none" stroke="#ea7317" stroke-width="1.4" stroke-dasharray="3 4"/>
         <path d="M55 148 V175" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.3"/>
       </svg>
     `,
@@ -57,7 +67,7 @@ const LEFT_VIGNETTES: VignetteSpec[] = [
     svg: `
       <svg viewBox="0 0 110 175" xmlns="http://www.w3.org/2000/svg">
         <path d="M55 0 V26" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.28"/>
-        <!-- Massif alpin enneigé (clin d'oeil Mont-Blanc / Aiguille) -->
+        <!-- Massif alpin enneigé (clin d'oeil Alpes) -->
         <polygon points="6,126 32,74 52,100 72,44 104,126" fill="#fffaf0" stroke="#1c1917" stroke-width="1.8" stroke-linejoin="round"/>
         <polygon points="72,44 86,78 73,83 62,74" fill="#2799a8" fill-opacity="0.28" stroke="#1c1917" stroke-width="1.3" stroke-linejoin="round"/>
         <path d="M22 126 L32 74 L42 126" fill="#efe2cc" fill-opacity="0.6" stroke="none"/>
@@ -91,17 +101,24 @@ const RIGHT_VIGNETTES: VignetteSpec[] = [
   {
     topPct: 12,
     svg: `
-      <svg viewBox="0 0 110 165" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg">
         <path d="M55 0 V22" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.3"/>
-        <path d="M0 54 Q14 48 28 56" fill="none" stroke="#2799a8" stroke-width="1.4" stroke-dasharray="3 4"/>
-        <!-- Étoile polaire et crête alpine -->
-        <path d="M68 28 L70.2 34 L76 36.2 L70.2 38.4 L68 44 L65.8 38.4 L60 36.2 L65.8 34 Z" fill="#f5be2d" stroke="#1c1917" stroke-width="1.3" stroke-linejoin="round"/>
-        <circle cx="34" cy="40" r="1.8" fill="#1c1917" opacity="0.5"/>
-        <polygon points="10,122 44,68 72,102 88,78 104,122" fill="#fffaf0" stroke="#1c1917" stroke-width="1.8" stroke-linejoin="round"/>
-        <polygon points="44,68 56,86 45,90 36,82" fill="#fef6db" stroke="#1c1917" stroke-width="1.2" stroke-linejoin="round"/>
-        <line x1="10" y1="122" x2="104" y2="122" stroke="#1c1917" stroke-width="1.8"/>
-        <text x="16" y="139" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="#1c1917" opacity="0.58">CRÊTE · 2360m</text>
-        <path d="M55 148 V165" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.3"/>
+        <path d="M0 78 Q12 72 22 78" fill="none" stroke="#2799a8" stroke-width="1.4" stroke-dasharray="3 4"/>
+        <!-- Clin d'oeil abstrait : l'atome & l'énergie -->
+        <g transform="translate(56 76)">
+          <ellipse cx="0" cy="0" rx="38" ry="15" fill="none" stroke="#1c1917" stroke-width="1.6"/>
+          <ellipse cx="0" cy="0" rx="38" ry="15" transform="rotate(60)" fill="none" stroke="#2799a8" stroke-width="1.6"/>
+          <ellipse cx="0" cy="0" rx="38" ry="15" transform="rotate(-60)" fill="none" stroke="#4f4bc9" stroke-width="1.6"/>
+          <circle cx="0" cy="0" r="8" fill="#ea7317" stroke="#1c1917" stroke-width="1.7"/>
+          <circle cx="-2.2" cy="-2" r="2.2" fill="#f5be2d"/>
+          <circle cx="38" cy="0" r="3.4" fill="#f5be2d" stroke="#1c1917" stroke-width="1.3"/>
+          <circle cx="-19" cy="-32.5" r="3.2" fill="#fffaf0" stroke="#1c1917" stroke-width="1.3"/>
+          <circle cx="-19" cy="32.5" r="3.2" fill="#16794b" stroke="#1c1917" stroke-width="1.3"/>
+        </g>
+        <!-- Onde d'énergie discrète -->
+        <path d="M18 122 Q32 114 46 122 T74 122 T96 122" fill="none" stroke="#ea7317" stroke-width="1.5" stroke-linecap="round"/>
+        <text x="18" y="142" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="#1c1917" opacity="0.58">ATOME · kWh</text>
+        <path d="M55 150 V170" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.3"/>
       </svg>
     `,
   },
@@ -126,16 +143,42 @@ const RIGHT_VIGNETTES: VignetteSpec[] = [
   {
     topPct: 63,
     svg: `
-      <svg viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg">
-        <path d="M55 0 V24" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.28"/>
-        <!-- Col de l'Izoard + refuge alpin -->
-        <path d="M10 124 Q34 86 58 100 T102 90 V124 Z" fill="#e7f6ee" stroke="#1c1917" stroke-width="1.6" stroke-linejoin="round"/>
-        <polygon points="32,76 48,62 64,76 64,96 32,96" fill="#fffaf0" stroke="#1c1917" stroke-width="1.6" stroke-linejoin="round"/>
-        <rect x="44" y="83" width="8" height="13" fill="#ea7317" stroke="#1c1917" stroke-width="1.3"/>
-        <polygon points="82,76 74,98 90,98" fill="#16794b" fill-opacity="0.72" stroke="#1c1917" stroke-width="1.4" stroke-linejoin="round"/>
-        <polygon points="20,90 13,108 27,108" fill="#16794b" fill-opacity="0.55" stroke="#1c1917" stroke-width="1.4" stroke-linejoin="round"/>
-        <text x="16" y="142" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="#1c1917" opacity="0.58">IZOARD · 2360m</text>
-        <path d="M55 152 V170" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.28"/>
+      <svg viewBox="0 0 110 175" xmlns="http://www.w3.org/2000/svg">
+        <path d="M55 0 V22" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.28"/>
+        <!-- Clin d'oeil abstrait : mécanique automobile (piston + engrenages) -->
+        <!-- Piston stylisé à gauche -->
+        <rect x="16" y="34" width="26" height="22" rx="2.5" fill="#fffaf0" stroke="#1c1917" stroke-width="1.7"/>
+        <line x1="16" y1="41" x2="42" y2="41" stroke="#ea7317" stroke-width="1.6"/>
+        <line x1="16" y1="47" x2="42" y2="47" stroke="#1c1917" stroke-width="1.2"/>
+        <!-- Bielle vers vilebrequin -->
+        <line x1="29" y1="56" x2="44" y2="92" stroke="#1c1917" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="29" y1="56" x2="44" y2="92" stroke="#f5be2d" stroke-width="1.3" stroke-linecap="round"/>
+        <circle cx="29" cy="56" r="3" fill="#fffaf0" stroke="#1c1917" stroke-width="1.4"/>
+        <!-- Grand engrenage géométrique -->
+        <g transform="translate(52 96)">
+          <circle cx="0" cy="0" r="20" fill="#fffaf0" stroke="#1c1917" stroke-width="1.7"/>
+          <circle cx="0" cy="0" r="14" fill="none" stroke="#2799a8" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <circle cx="0" cy="0" r="6" fill="#ea7317" stroke="#1c1917" stroke-width="1.5"/>
+          <line x1="0" y1="-24" x2="0" y2="-19" stroke="#1c1917" stroke-width="3" stroke-linecap="round"/>
+          <line x1="0" y1="19" x2="0" y2="24" stroke="#1c1917" stroke-width="3" stroke-linecap="round"/>
+          <line x1="-24" y1="0" x2="-19" y2="0" stroke="#1c1917" stroke-width="3" stroke-linecap="round"/>
+          <line x1="19" y1="0" x2="24" y2="0" stroke="#1c1917" stroke-width="3" stroke-linecap="round"/>
+          <line x1="-17" y1="-17" x2="-13.5" y2="-13.5" stroke="#1c1917" stroke-width="2.8" stroke-linecap="round"/>
+          <line x1="13.5" y1="13.5" x2="17" y2="17" stroke="#1c1917" stroke-width="2.8" stroke-linecap="round"/>
+          <line x1="17" y1="-17" x2="13.5" y2="-13.5" stroke="#1c1917" stroke-width="2.8" stroke-linecap="round"/>
+          <line x1="-13.5" y1="13.5" x2="-17" y2="17" stroke="#1c1917" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+        <!-- Petit pignon satellite -->
+        <g transform="translate(83 68)">
+          <circle cx="0" cy="0" r="11" fill="#f5be2d" stroke="#1c1917" stroke-width="1.6"/>
+          <circle cx="0" cy="0" r="3.5" fill="#fffaf0" stroke="#1c1917" stroke-width="1.4"/>
+          <line x1="0" y1="-14" x2="0" y2="-10" stroke="#1c1917" stroke-width="2.4"/>
+          <line x1="0" y1="10" x2="0" y2="14" stroke="#1c1917" stroke-width="2.4"/>
+          <line x1="-14" y1="0" x2="-10" y2="0" stroke="#1c1917" stroke-width="2.4"/>
+          <line x1="10" y1="0" x2="14" y2="0" stroke="#1c1917" stroke-width="2.4"/>
+        </g>
+        <text x="18" y="142" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="#1c1917" opacity="0.58">MÉCA · 4T</text>
+        <path d="M55 152 V175" stroke="#1c1917" stroke-width="1.2" stroke-dasharray="3 6" opacity="0.28"/>
       </svg>
     `,
   },

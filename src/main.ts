@@ -1515,24 +1515,7 @@ function buildPage(): void {
         ' (ordre de grandeur pédagogique à affiner selon votre situation).'
       ),
       sourceFilters,
-      sourcesListSlot,
-      h(
-        'div',
-        { class: 'sources-report-bar' },
-        h('span', {
-          text: 'Vous repérez une erreur de barème, un lien cassé ou une étude plus récente ?',
-        }),
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'linkbutton',
-            onclick: () => openReportModal(region, '06 · Sources'),
-          },
-          iconSvg('flag', 14),
-          'Signaler une erreur ou proposer une source'
-        )
-      )
+      sourcesListSlot
     )
   );
 

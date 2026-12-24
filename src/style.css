@@ -2195,27 +2195,6 @@ button.action.share-primary:hover:not(:disabled) {
   color: var(--ink-soft);
 }
 
-/* ---------- Barre signalement dans Sources ---------- */
-
-.sources-report-bar {
-  margin-top: 1.15rem;
-  padding-top: 0.9rem;
-  border-top: 1.5px dashed var(--border-soft);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  font-size: 0.86rem;
-  color: var(--ink-soft);
-}
-
-.sources-report-bar .linkbutton {
-  white-space: normal;
-  text-align: left;
-  max-width: 100%;
-}
-
 /* ---------- Modales rétro-éditoriales (Partage & Signaler une erreur) ---------- */
 
 .modal-backdrop {
@@ -2836,7 +2815,6 @@ footer p {
   .scale-pills,
   .scale-picker,
   .source-filters,
-  .sources-report-bar,
   .modal-backdrop,
   .shared-banner,
   #explain-button,
