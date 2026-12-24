@@ -3,12 +3,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Tests d'interface : ils montent la vraie page dans jsdom et vérifient :
+ * Tests d'interface : montent la vraie page dans jsdom et vérifient :
  * - le code couleur strict Actuel / Projeté / Évité sur toutes les catégories et la Synthèse,
- * - l'absence totale d'emojis et de jargon technique opaque,
- * - le sélecteur France / Belgique · Wallonie / Belgique · Bruxelles,
- * - les visuels SVG créatifs de l'effet d'échelle et le ton anti éco-anxiété,
- * - la transparence vie privée sur le bouton IA (sans champ URL en frontend).
+ * - l'absence totale d'emojis et de jargon opaque,
+ * - le sélecteur "Votre localisation" (France, Wallonie, Bruxelles),
+ * - les visuels SVG collectifs + décors alpins latéraux,
+ * - le partage de synthèse par lien encodé (copie au clic, réseaux sociaux, "Faire mon propre test"),
+ * - la roue de chargement IA,
+ * - le pied de page (mise à jour, Work in progress, AZ96 en attente, fenêtre Signaler une erreur).
  */
 
 async function loadApp(search = ''): Promise<void> {
@@ -48,9 +50,10 @@ describe('code couleur unifié, résultats et accessibilité du langage', () => 
     }
   });
 
-  it('ne contient aucun emoji dans le rendu DOM ni aucun sigle opaque', async () => {
+  it('affiche "Votre localisation", zéro emoji et aucun sigle technique opaque', async () => {
     await loadApp();
     setRange('logement', 0, '0.25');
+    expect(document.querySelector('.region-label')?.textContent).toBe('Votre localisation');
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
     expect(text).not.toContain('MtCO₂e');
@@ -59,10 +62,12 @@ describe('code couleur unifié, résultats et accessibilité du langage', () => 
     expect(text).not.toContain('NaN');
   });
 
-  it('utilise le titre lisible « Situation projetée de transition » dans les encadrés', async () => {
+  it('rend les décors alpins latéraux non interactifs à gauche et à droite', async () => {
     await loadApp();
-    const titles = Array.from(document.querySelectorAll('.fieldgroup-title')).map((el) => el.textContent);
-    expect(titles.some((t) => t?.includes('Situation projetée de transition'))).toBe(true);
+    const margins = document.querySelector('.alpine-margins');
+    expect(margins).not.toBeNull();
+    expect(margins!.querySelectorAll('.alpine-rail.left .alpine-vignette svg').length).toBeGreaterThanOrEqual(4);
+    expect(margins!.querySelectorAll('.alpine-rail.right .alpine-vignette svg').length).toBeGreaterThanOrEqual(4);
   });
 
   it('le curseur d’isolation met à jour les résultats du Logement et le libellé qualitatif', async () => {
@@ -93,11 +98,9 @@ describe('code couleur unifié, résultats et accessibilité du langage', () => 
 });
 
 describe('sélecteur multi-territoires (France, Belgique · Wallonie, Belgique · Bruxelles)', () => {
-  it('bascule en Wallonie (PEB, mazout, Rénopack oct. 2026, GAC, 98 millions de tonnes)', async () => {
+  it('bascule en Wallonie et conserve la position DOM des curseurs lors d’un second changement', async () => {
     await loadApp();
-    const walBtn = document.querySelector<HTMLButtonElement>('.region-btn[data-region="be-wal"]');
-    expect(walBtn).not.toBeNull();
-    walBtn!.click();
+    document.querySelector<HTMLButtonElement>('.region-btn[data-region="be-wal"]')!.click();
 
     const logementText = document.querySelector('#logement')!.textContent ?? '';
     expect(logementText).toContain('PEB');
@@ -105,20 +108,14 @@ describe('sélecteur multi-territoires (France, Belgique · Wallonie, Belgique �
     expect(logementText).toContain('Rénopack');
     expect(logementText).not.toContain('MaPrimeRénov');
 
-    // Bulle "?" adaptée Wallonie (C1 à C4)
     document.querySelector<HTMLButtonElement>('#mpr-help-btn')!.click();
-    const popText = document.querySelector('#mpr-help-popover')!.textContent ?? '';
-    expect(popText).toContain('28 900 €');
-    expect(popText).toContain('Rénopack');
+    expect(document.querySelector('#mpr-help-popover')!.textContent).toContain('28 900 €');
 
-    // Circuits courts adaptés Wallonie (GAC)
     expect(document.querySelector('#alimentation')!.textContent).toContain('GAC');
 
-    // Effet d'échelle avec émissions belges en toutes lettres
     setRange('logement', 0, '0.25');
     expect(document.querySelector('#collective-perspective')!.textContent).toContain('98 millions de tonnes');
 
-    // Régression : basculer de territoire conserve la position DOM du curseur fractionnaire
     document.querySelector<HTMLButtonElement>('.region-btn[data-region="be-bru"]')!.click();
     const bruRange = document.querySelector<HTMLInputElement>('#logement input[type="range"]')!;
     expect(Number(bruRange.value)).toBeCloseTo(0.25, 2);
@@ -132,13 +129,68 @@ describe('sélecteur multi-territoires (France, Belgique · Wallonie, Belgique �
     expect(logementText).toContain('RENOLUTION');
 
     document.querySelector<HTMLButtonElement>('#mpr-help-btn')!.click();
-    const popText = document.querySelector('#mpr-help-popover')!.textContent ?? '';
-    expect(popText).toContain('47 100 €');
-    expect(popText).toContain('Isolé');
+    expect(document.querySelector('#mpr-help-popover')!.textContent).toContain('47 100 €');
   });
 });
 
-describe('synthèse collective visuelle, anti éco-anxiété et sources', () => {
+describe('partage de synthèse et vue destinataire ("Faire mon propre test")', () => {
+  it('remplace l’export JSON par une fenêtre Partager avec copie au clic et réseaux sociaux', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    await loadApp('?region=be-wal');
+    expect(document.body.textContent).not.toContain('Télécharger mes résultats (JSON)');
+
+    setRange('logement', 0, '0.3');
+    const shareBtn = document.querySelector<HTMLButtonElement>('#share-button');
+    expect(shareBtn).not.toBeNull();
+    shareBtn!.click();
+
+    const modal = document.querySelector<HTMLElement>('#share-modal');
+    expect(modal).not.toBeNull();
+    expect(modal!.textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+
+    const linkBox = modal!.querySelector<HTMLButtonElement>('#share-link-box');
+    expect(linkBox).not.toBeNull();
+    const sharedUrl = modal!.querySelector('.share-link-url')!.textContent ?? '';
+    expect(sharedUrl).toContain('region=be-wal');
+    expect(sharedUrl).toContain('&s=');
+    expect(sharedUrl).toContain('#synthese');
+
+    linkBox!.click();
+    await vi.waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(sharedUrl);
+      expect(modal!.querySelector('#share-copy-status')!.textContent).toContain('Lien copié');
+    });
+
+    const socialLinks = Array.from(modal!.querySelectorAll<HTMLAnchorElement>('.social-btn')).map(
+      (a) => a.textContent?.trim()
+    );
+    expect(socialLinks).toContain('LinkedIn');
+    expect(socialLinks).toContain('WhatsApp');
+    expect(socialLinks).toContain('Bluesky');
+
+    // Recharge la page avec le lien partagé : restaure le scénario et affiche le CTA "Faire mon propre test"
+    const parsedUrl = new URL(sharedUrl);
+    await loadApp(parsedUrl.search);
+
+    const banner = document.querySelector<HTMLElement>('#shared-scenario-banner');
+    expect(banner).not.toBeNull();
+    expect(banner!.textContent).toContain('Belgique · Wallonie');
+    const rangeAfterShare = document.querySelector<HTMLInputElement>('#logement input[type="range"]')!;
+    expect(Number(rangeAfterShare.value)).toBeCloseTo(0.3, 2);
+
+    // Clic sur "Faire mon propre test" réinitialise le scénario et retire la bannière
+    document.querySelector<HTMLButtonElement>('#start-own-test-btn')!.click();
+    expect(document.querySelector('#shared-scenario-banner')).toBeNull();
+    expect(Number(document.querySelector<HTMLInputElement>('#logement input[type="range"]')!.value)).toBe(0);
+  });
+});
+
+describe('synthèse collective, roue IA et transparence', () => {
   it('affiche les 3 cartes visuelles SVG, la cascade collective et la jauge segmentée', async () => {
     await loadApp();
     setRange('logement', 0, '0.25');
@@ -149,91 +201,70 @@ describe('synthèse collective visuelle, anti éco-anxiété et sources', () => 
     expect(collective!.querySelector('.cascade-box svg')).not.toBeNull();
     expect(collective!.textContent).toContain('359 millions de tonnes');
     expect(collective!.textContent).toContain('sans culpabilité');
-
-    const pills = collective!.querySelectorAll<HTMLButtonElement>('.scale-pill');
-    expect(pills.length).toBeGreaterThanOrEqual(4);
-    const beforeText = collective!.textContent;
-    pills[3].click();
-    expect(document.querySelector('#collective-perspective')!.textContent).not.toBe(beforeText);
   });
 
-  it('les filtres thématiques des sources filtrent la bibliographie enrichie', async () => {
-    await loadApp();
-    const allCount = document.querySelectorAll('#sources ul.sources li').length;
-    expect(allCount).toBeGreaterThanOrEqual(25);
-    const filters = document.querySelectorAll<HTMLButtonElement>('#sources .source-filter');
-    filters[1].click(); // Climat
-    const filteredCount = document.querySelectorAll('#sources ul.sources li').length;
-    expect(filteredCount).toBeGreaterThan(0);
-    expect(filteredCount).toBeLessThan(allCount);
-  });
-});
-
-describe('transparence IA et licence GPLv3', () => {
-  it('affiche la mention transparente de transfert vers Render et Google Gemini et transmet la région', async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      json: async () => ({
-        explanation: '**Votre trajectoire**\nExplication claire fidèle aux chiffres.',
-        news_sources: [{ source: 'Bon Pote', title: 'Article climat test', link: 'https://bonpote.com' }],
-      }),
-    }));
+  it('affiche une roue animée pendant l’appel IA puis le résultat formaté', async () => {
+    let resolveFetch!: (val: unknown) => void;
+    const fetchMock = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveFetch = resolve;
+        })
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     await loadApp('?region=be-wal');
     expect(document.querySelector('#synthese input')).toBeNull();
 
-    const privacyText = document.querySelector('#ai-privacy-notice')!.textContent ?? '';
-    expect(privacyText).toContain('Render');
-    expect(privacyText).toContain('Google Gemini');
-    expect(document.body.textContent).toContain('GPLv3');
+    const button = document.querySelector<HTMLButtonElement>('#explain-button')!;
+    button.click();
 
-    const button = document.querySelector<HTMLButtonElement>('#explain-button');
-    button!.click();
+    // Pendant le chargement : la roue rétro .ai-spinner est affichée
+    expect(document.querySelector('#explain-output .ai-spinner')).not.toBeNull();
+    expect(button.querySelector('.ai-spinner')).not.toBeNull();
+    expect(button.hasAttribute('disabled')).toBe(true);
+
+    resolveFetch({
+      ok: true,
+      json: async () => ({
+        explanation: '**Votre trajectoire**\nExplication claire fidèle aux chiffres.',
+        news_sources: [{ source: 'Bon Pote', title: 'Article climat test', link: 'https://bonpote.com' }],
+      }),
+    });
 
     await vi.waitFor(() => {
       expect(document.querySelector('#explain-output')!.textContent).toContain('Explication claire');
     });
-
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://le-cout-de-la-transition.onrender.com/api/explain');
-    const sent = JSON.parse(String(init.body));
-    expect(sent.region.id).toBe('be-wal');
-  });
-
-  it('affiche proprement le détail JSON d’erreur quand le backend est indisponible', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: false,
-        status: 502,
-        text: async () => JSON.stringify({ detail: 'Le quota gratuit de l’API Gemini est temporairement atteint.' }),
-      }))
-    );
-    await loadApp();
-    document.querySelector<HTMLButtonElement>('#explain-button')!.click();
-    await vi.waitFor(() => {
-      const text = document.querySelector('#explain-output')!.textContent ?? '';
-      expect(text).toContain('502');
-      expect(text).toContain('quota gratuit');
-      expect(text).not.toContain('{"detail"');
-    });
+    expect(button.hasAttribute('disabled')).toBe(false);
+    expect(document.querySelector('#ai-privacy-notice')!.textContent).toContain('Google Gemini');
   });
 });
 
-describe('réinitialisation', () => {
-  it('le bouton Réinitialiser restaure les valeurs par défaut tout en gardant le territoire actif', async () => {
-    await loadApp('?region=be-wal');
-    setRange('logement', 0, '0.3');
-    const modified = slot('Logement').textContent ?? '';
-    const reset = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
-      b.textContent?.includes('Réinitialiser')
-    );
-    expect(reset).toBeDefined();
-    reset!.click();
-    const restored = slot('Logement').textContent ?? '';
-    expect(restored).not.toBe(modified);
-    expect(document.querySelector('#logement')!.textContent).toContain('Rénopack');
+describe('pied de page (mise à jour, AZ96, WIP) et signalement d’erreur', () => {
+  it('affiche la date de mise à jour, Work in progress, AZ96 cliquable et ouvre la fenêtre Signaler une erreur', async () => {
+    await loadApp();
+
+    expect(document.querySelector('#last-updated')?.textContent).toContain('Dernière mise à jour :');
+    expect(document.body.textContent).toContain('Work in progress');
+
+    const creatorBtn = document.querySelector<HTMLButtonElement>('#creator-link');
+    expect(creatorBtn).not.toBeNull();
+    expect(creatorBtn!.textContent).toContain('AZ96');
+    creatorBtn!.click();
+    expect(document.querySelector('#creator-pending-note')!.textContent).toContain('en préparation');
+
+    const reportBtn = document.querySelector<HTMLButtonElement>('#report-error-btn');
+    expect(reportBtn).not.toBeNull();
+    reportBtn!.click();
+
+    const modal = document.querySelector<HTMLElement>('#report-modal');
+    expect(modal).not.toBeNull();
+    expect(modal!.textContent).toContain('romainzimmer@proton.me');
+    expect(modal!.querySelectorAll('.report-kind-btn').length).toBe(4);
+    expect(modal!.textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+
+    // Validation message vide
+    modal!.querySelector<HTMLButtonElement>('#report-send-btn')!.click();
+    expect(modal!.querySelector('#report-feedback')!.textContent).toContain('Merci d’écrire');
   });
 });

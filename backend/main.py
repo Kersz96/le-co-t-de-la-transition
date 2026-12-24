@@ -196,7 +196,7 @@ def fetch_ecology_news() -> list[dict]:
         try:
             req = urllib.request.Request(
                 feed_url,
-                headers={"User-Agent": "LeCoutDeLaTransition/0.4 (+https://kersz96.github.io/le-co-t-de-la-transition/)"},
+                headers={"User-Agent": "LeCoutDeLaTransition/0.4 (+https://kersz96.github.io/le-cout-de-la-transition/)"},
             )
             with urllib.request.urlopen(req, timeout=NEWS_FETCH_TIMEOUT_S) as resp:
                 raw = resp.read(250_000)

@@ -19,4 +19,4 @@ Afin de favoriser un environnement ouvert et accueillant, nous nous engageons à
 
 ## Application
 
-Les responsables du dépôt peuvent modérer, modifier ou rejeter toute contribution ne respectant pas ce code de conduite. Pour signaler un problème, ouvrez une discussion privée ou contactez le mainteneur via GitHub (`https://github.com/Kersz96/le-co-t-de-la-transition`).
+Les responsables du dépôt peuvent modérer, modifier ou rejeter toute contribution ne respectant pas ce code de conduite. Pour signaler un problème, ouvrez une discussion privée ou contactez le mainteneur via GitHub (`https://github.com/Kersz96/le-cout-de-la-transition`).

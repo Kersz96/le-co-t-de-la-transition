@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import './style.css';
-import { explainResults, type ExplainNewsSource } from './explain';
 import {
-  GOODS_PRICE_EUR,
-  simulate,
-  SOURCES,
-} from './engine/index';
-import type {
-  SimulationResult,
-  SimulatorInputs,
-  SourceTheme,
-} from './engine/types';
+  CREATOR_NAME,
+  CREATOR_PORTFOLIO_URL,
+  getLastUpdatedLabel,
+  REPO_URL,
+  SITE_CANONICAL_URL,
+} from './config';
+import { explainResults, type ExplainNewsSource } from './explain';
+import { GOODS_PRICE_EUR, simulate, SOURCES } from './engine/index';
+import type { SimulationResult, SimulatorInputs, SourceTheme } from './engine/types';
 import { getMessages } from './i18n/index';
 import {
   DEFAULT_REGION_ID,
@@ -21,6 +20,7 @@ import {
   type RegionConfig,
   type RegionId,
 } from './regions/index';
+import { buildAlpineBackdrop } from './ui/alpineBackdrop';
 import { formatEur, formatKg } from './ui/charts';
 import {
   callout,
@@ -32,10 +32,12 @@ import {
   rangeField,
   selectField,
 } from './ui/dom';
-import { exportJson, exportPdf } from './ui/export';
-import { iconSvg, type IconName } from './ui/icons';
+import { exportPdf } from './ui/export';
+import { iconSvg, spinnerSvg, type IconName } from './ui/icons';
 import { buildIncomeHelp } from './ui/incomeHelp';
+import { openReportModal } from './ui/reportModal';
 import { renderCategoryResult, renderSummaryPanel } from './ui/resultsPanel';
+import { buildShareUrl, decodeSharedFromSearch, openShareModal } from './ui/share';
 
 /**
  * Simulateur « Le coût de la transition » — interface rétro-éditoriale large.
@@ -43,8 +45,7 @@ import { renderCategoryResult, renderSummaryPanel } from './ui/resultsPanel';
  * - Calculs 100 % locaux dans le navigateur (moteur déterministe).
  * - Multi-territoires : France, Belgique (Wallonie) et Belgique (Bruxelles),
  *   extensible à d'autres pays et langues via src/regions/ et src/i18n/.
- * - Code couleur strict partagé entre cartes de résultats et graphiques :
- *   Actuel (rouge brique) · Projeté (indigo) · Évité / Économisé (vert émeraude).
+ * - Partage direct de la synthèse par lien encodé (sans base de données serveur).
  */
 
 function readInitialRegionId(): RegionId {
@@ -57,7 +58,7 @@ function readInitialRegionId(): RegionId {
   return DEFAULT_REGION_ID;
 }
 
-function persistRegionInUrl(regionId: RegionId): void {
+function updateUrlParams(regionId: RegionId, clearShare = false): void {
   try {
     const url = new URL(window.location.href);
     if (regionId === DEFAULT_REGION_ID) {
@@ -65,9 +66,13 @@ function persistRegionInUrl(regionId: RegionId): void {
     } else {
       url.searchParams.set('region', regionId);
     }
+    if (clearShare) {
+      url.searchParams.delete('s');
+      if (url.hash === '#synthese') url.hash = '';
+    }
     window.history.replaceState({}, '', url.toString());
   } catch {
-    // Ignore si l'historique n'est pas modifiable (ex. contexte sandboxé).
+    // Ignore si l'historique n'est pas modifiable.
   }
 }
 
@@ -121,10 +126,18 @@ function defaultState(regionId: RegionId = DEFAULT_REGION_ID): SimulatorInputs {
   };
 }
 
-let state: SimulatorInputs = defaultState(readInitialRegionId());
+const initialShared = decodeSharedFromSearch(
+  typeof window !== 'undefined' ? window.location.search : '',
+  defaultState
+);
+
+let isViewingShared = Boolean(initialShared?.isShared);
+let state: SimulatorInputs = initialShared ? initialShared.inputs : defaultState(readInitialRegionId());
 let results: SimulationResult = simulate(state);
 let selectedCollectiveScale: number =
-  getRegion(state.regionId).collectiveScales[1]?.count ?? 1_000_000;
+  initialShared?.selectedScale ??
+  getRegion(state.regionId).collectiveScales[1]?.count ??
+  1_000_000;
 let selectedSourceTheme: SourceTheme | 'all' = 'all';
 
 const SOURCE_THEMES: { key: SourceTheme | 'all'; label: string }[] = [
@@ -151,7 +164,6 @@ function switchRegion(nextId: RegionId): void {
   const prev = getRegion(state.regionId);
   const next = getRegion(nextId);
 
-  // Adapte les valeurs par défaut territoriales seulement si l'utilisateur ne les a pas modifiées.
   if (state.logement.insulationAidPerM2Eur === prev.defaultInsulationAidPerM2Eur) {
     state.logement.insulationAidPerM2Eur = next.defaultInsulationAidPerM2Eur;
   }
@@ -164,8 +176,23 @@ function switchRegion(nextId: RegionId): void {
 
   state.regionId = nextId;
   selectedCollectiveScale = next.collectiveScales[1]?.count ?? next.collectiveScales[0].count;
-  persistRegionInUrl(nextId);
+  isViewingShared = false;
+  updateUrlParams(nextId, true);
   buildPage();
+}
+
+function startOwnSimulation(): void {
+  const currentRegionId = state.regionId ?? DEFAULT_REGION_ID;
+  isViewingShared = false;
+  state = defaultState(currentRegionId);
+  selectedCollectiveScale = getRegion(currentRegionId).collectiveScales[1]?.count ?? 1_000_000;
+  selectedSourceTheme = 'all';
+  updateUrlParams(currentRegionId, true);
+  buildPage();
+  const target = document.getElementById('transport');
+  if (target && typeof target.scrollIntoView === 'function') {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 function updateLiveBars(): void {
@@ -418,7 +445,7 @@ function buildRegionSwitcher(activeRegion: RegionConfig, labelText: string): HTM
       {
         class: 'region-pills',
         role: 'group',
-        'aria-label': 'Sélection du pays et de la région',
+        'aria-label': 'Sélection de votre localisation',
       },
       ...REGION_LIST.map((r) =>
         h('button', {
@@ -444,13 +471,71 @@ function stepCard(num: number, title: string, desc: string): HTMLElement {
   );
 }
 
+function buildCreatorControl(): HTMLElement {
+  const pendingNote = h('span', {
+    class: 'creator-pending-note',
+    id: 'creator-pending-note',
+    'aria-live': 'polite',
+  });
+
+  if (CREATOR_PORTFOLIO_URL) {
+    return h(
+      'span',
+      { class: 'creator-wrap' },
+      'Conçu par ',
+      h(
+        'a',
+        {
+          id: 'creator-link',
+          class: 'creator-pill',
+          href: CREATOR_PORTFOLIO_URL,
+          target: '_blank',
+          rel: 'noopener',
+        },
+        iconSvg('mountain', 14),
+        CREATOR_NAME
+      )
+    );
+  }
+
+  const btn = h(
+    'button',
+    {
+      type: 'button',
+      id: 'creator-link',
+      class: 'creator-pill is-pending',
+      title: `Portfolio de ${CREATOR_NAME} en cours de création — lien bientôt disponible`,
+      onclick: () => {
+        const shown = pendingNote.classList.toggle('is-visible');
+        pendingNote.textContent = shown
+          ? `Portfolio ${CREATOR_NAME} en préparation — lien bientôt disponible.`
+          : '';
+      },
+    },
+    iconSvg('mountain', 14),
+    h('span', { text: CREATOR_NAME }),
+    h('span', { class: 'creator-soon', text: 'portfolio bientôt' })
+  );
+
+  return h('span', { class: 'creator-wrap' }, 'Conçu par ', btn, pendingNote);
+}
+
 function buildPage(): void {
   resultSlots.clear();
   const app = document.getElementById('app')!;
   const region = getRegion(state.regionId);
   const messages = getMessages(region.locale);
+  const lastUpdated = getLastUpdatedLabel();
 
-  // ---------- BARRE SUPÉRIEURE + SÉLECTEUR DE TERRITOIRE ----------
+  // En-tête compact visible uniquement lors de l'impression / export PDF
+  const printMeta = h(
+    'div',
+    { class: 'print-report-meta' },
+    h('strong', { text: `${messages.appTitle} — Rapport de simulation (${region.label})` }),
+    h('span', { text: `Édité depuis ${SITE_CANONICAL_URL} · Mise à jour du ${lastUpdated}` })
+  );
+
+  // ---------- BARRE SUPÉRIEURE + SÉLECTEUR DE LOCALISATION ----------
   const topbar = h(
     'div',
     { class: 'topbar' },
@@ -461,7 +546,12 @@ function buildPage(): void {
         'div',
         { class: 'topbar-brand' },
         h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, h('span'), h('span'), h('span'), h('span')),
-        h('span', { text: 'TRANSITION.CALC // OPEN SOURCE GPLv3' })
+        h('span', { text: 'TRANSITION.CALC // OPEN SOURCE GPLv3' }),
+        h('span', {
+          class: 'wip-badge',
+          title: 'Projet actif en amélioration continue (nouveaux pays, barèmes et fonctionnalités)',
+          text: 'WORK IN PROGRESS',
+        })
       ),
       buildRegionSwitcher(region, messages.regionLabel)
     )
@@ -500,7 +590,7 @@ function buildPage(): void {
     ),
     h('p', {
       class: 'hero-preview-note',
-      text: `Territoire actif : ${region.label}. Tous les tableaux de résultats et graphiques en barres utilisent ces 3 mêmes couleurs pour lire votre progression en un clin d’œil.`,
+      text: `Localisation active : ${region.label}. Tous les tableaux de résultats et graphiques en barres utilisent ces 3 mêmes couleurs pour lire votre progression en un clin d’œil.`,
     })
   );
 
@@ -522,7 +612,7 @@ function buildPage(): void {
             h('span', { class: 'window-dots', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')),
             h('span', { text: `Simulateur citoyen · ${region.label}` })
           ),
-          h('span', { text: 'Zéro compte · Zéro traceur' })
+          h('span', { text: 'Work in progress · Zéro traceur' })
         ),
         h(
           'div',
@@ -577,10 +667,12 @@ function buildPage(): void {
           class: 'linkbutton',
           onclick: () => {
             const currentRegionId = state.regionId ?? DEFAULT_REGION_ID;
+            isViewingShared = false;
             state = defaultState(currentRegionId);
             selectedCollectiveScale =
               getRegion(currentRegionId).collectiveScales[1]?.count ?? 1_000_000;
             selectedSourceTheme = 'all';
+            updateUrlParams(currentRegionId, true);
             buildPage();
           },
         },
@@ -1134,7 +1226,8 @@ function buildPage(): void {
     icon: 'consommation',
     accent: 'teal',
     title: 'Consommation (biens durables)',
-    intro: 'Empreinte de fabrication et budget annualisés selon la durée de vie de trois objets emblématiques (téléphone, ordinateur portable, jeans).',
+    intro:
+      'Empreinte de fabrication et budget annualisés selon la durée de vie de trois objets emblématiques (téléphone, ordinateur portable, jeans).',
     secondaryInfo: consommationInfo,
     currentFields: h(
       'div',
@@ -1214,41 +1307,87 @@ function buildPage(): void {
     ),
   });
 
-  // ---------- 05. SYNTHÈSE & ANALYSE IA ----------
+  // ---------- 05. SYNTHÈSE, PARTAGE & ANALYSE IA ----------
+  const sharedBanner = isViewingShared
+    ? h(
+        'div',
+        { class: 'shared-banner', id: 'shared-scenario-banner' },
+        h(
+          'div',
+          { class: 'shared-banner-copy' },
+          h('strong', { text: `Vous consultez une synthèse partagée (${region.label})` }),
+          h('p', {
+            text: 'Explorez ces résultats et leur effet collectif ci-dessous, ou lancez gratuitement votre propre simulation en 2 minutes.',
+          })
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'action',
+            id: 'start-own-test-btn',
+            onclick: () => startOwnSimulation(),
+          },
+          'Faire mon propre test',
+          iconSvg('arrowRight', 16)
+        )
+      )
+    : null;
+
   summarySlot = h('div', { 'data-result-for': 'Synthese' });
   const explainOutput = h('div', { id: 'explain-output', 'aria-live': 'polite' });
-  const explainButton = h(
-    'button',
-    {
-      type: 'button',
-      class: 'action',
-      id: 'explain-button',
-      onclick: async () => {
-        explainButton.setAttribute('disabled', '');
+
+  const setExplainButtonIdle = (btn: HTMLElement) => {
+    btn.replaceChildren(
+      iconSvg('sparkles', 18),
+      document.createTextNode('Générer l’analyse scientifique et d’actualité')
+    );
+  };
+
+  const explainButton = h('button', {
+    type: 'button',
+    class: 'action',
+    id: 'explain-button',
+    onclick: async () => {
+      explainButton.setAttribute('disabled', '');
+      explainButton.replaceChildren(
+        spinnerSvg(18),
+        document.createTextNode('Analyse en cours…')
+      );
+      explainOutput.replaceChildren(
+        h(
+          'div',
+          { class: 'explain-loading-box', role: 'status' },
+          spinnerSvg(30),
+          h(
+            'div',
+            { class: 'explain-loading-text' },
+            h('strong', {
+              text: `Analyse de votre scénario (${region.label}) avec la littérature scientifique et l’actualité récente…`,
+            }),
+            h('span', {
+              text: 'Le serveur peut mettre 10 à 30 secondes à se réveiller au premier appel.',
+            })
+          )
+        )
+      );
+      try {
+        const out = await explainResults(state, results);
+        renderFormattedExplanation(explainOutput, out.explanation, out.newsSources);
+      } catch (err) {
         explainOutput.replaceChildren(
           h('p', {
-            class: 'explain-loading',
-            text: `Analyse de votre scénario (${region.label}) avec la littérature scientifique et l’actualité récente… (le serveur peut mettre 10 à 30 secondes à se réveiller au premier appel).`,
+            class: 'explain-error',
+            text: err instanceof Error ? err.message : String(err),
           })
         );
-        try {
-          const out = await explainResults(state, results);
-          renderFormattedExplanation(explainOutput, out.explanation, out.newsSources);
-        } catch (err) {
-          explainOutput.replaceChildren(
-            h('p', {
-              class: 'explain-error',
-              text: err instanceof Error ? err.message : String(err),
-            })
-          );
-        } finally {
-          explainButton.removeAttribute('disabled');
-        }
-      },
+      } finally {
+        explainButton.removeAttribute('disabled');
+        setExplainButtonIdle(explainButton);
+      }
     },
-    iconSvg('sparkles', 18),
-    'Générer l’analyse scientifique et d’actualité'
-  );
+  });
+  setExplainButtonIdle(explainButton);
 
   const privacyNote = h(
     'div',
@@ -1260,6 +1399,33 @@ function buildPage(): void {
       h('strong', { text: `${messages.privacy.aiTransparencyTitle} : ` }),
       messages.privacy.aiTransparencyBody
     )
+  );
+
+  const shareButton = h(
+    'button',
+    {
+      type: 'button',
+      class: 'action share-primary',
+      id: 'share-button',
+      onclick: () => {
+        const shareUrl = buildShareUrl(state, defaultState(region.id), region, selectedCollectiveScale);
+        openShareModal({ shareUrl, results, region });
+      },
+    },
+    iconSvg('share', 17),
+    'Partager ma synthèse'
+  );
+
+  const printButton = h(
+    'button',
+    {
+      type: 'button',
+      class: 'action secondary',
+      id: 'print-button',
+      onclick: () => exportPdf(),
+    },
+    iconSvg('print', 17),
+    'Imprimer ou enregistrer en PDF'
   );
 
   const synthese = h(
@@ -1279,31 +1445,9 @@ function buildPage(): void {
     h(
       'div',
       { class: 'section-body' },
+      sharedBanner,
       summarySlot,
-      h(
-        'div',
-        { class: 'actions' },
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'action secondary',
-            onclick: () => exportJson(state, results),
-          },
-          iconSvg('export', 17),
-          'Télécharger mes résultats (JSON)'
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'action secondary',
-            onclick: () => exportPdf(),
-          },
-          iconSvg('print', 17),
-          'Imprimer ou enregistrer en PDF'
-        )
-      ),
+      h('div', { class: 'actions' }, shareButton, printButton),
       h(
         'div',
         { class: 'ai-panel' },
@@ -1371,11 +1515,28 @@ function buildPage(): void {
         ' (ordre de grandeur pédagogique à affiner selon votre situation).'
       ),
       sourceFilters,
-      sourcesListSlot
+      sourcesListSlot,
+      h(
+        'div',
+        { class: 'sources-report-bar' },
+        h('span', {
+          text: 'Vous repérez une erreur de barème, un lien cassé ou une étude plus récente ?',
+        }),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'linkbutton',
+            onclick: () => openReportModal(region, '06 · Sources'),
+          },
+          iconSvg('flag', 14),
+          'Signaler une erreur ou proposer une source'
+        )
+      )
     )
   );
 
-  // ---------- PIED DE PAGE (TRANSPARENCE + LICENCE COPYLEFT) ----------
+  // ---------- PIED DE PAGE (MISE À JOUR, AZ96, WORK IN PROGRESS, SIGNALER, GPLv3) ----------
   const footer = h(
     'footer',
     {},
@@ -1384,31 +1545,53 @@ function buildPage(): void {
       { class: 'wrap footer-grid' },
       h(
         'div',
-        {},
+        { class: 'footer-main' },
         h('p', { text: messages.privacy.localSummary }),
         h(
           'p',
           {},
-          'Projet open source sous licence Copyleft forte GNU GPLv3 (vous pouvez consulter, partager et améliorer le code à condition de préserver les mêmes libertés). ',
+          'Projet open source sous licence Copyleft forte GNU GPLv3 (code librement consultable, partageable et modifiable à condition de préserver les mêmes libertés). ',
           h('a', {
-            href: 'https://github.com/Kersz96/le-co-t-de-la-transition',
+            href: REPO_URL,
             target: '_blank',
             rel: 'noopener',
             text: 'Code source sur GitHub',
           }),
           '.'
+        ),
+        h(
+          'div',
+          { class: 'footer-meta-row' },
+          h('span', { class: 'footer-meta-chip', id: 'last-updated', text: `Dernière mise à jour : ${lastUpdated}` }),
+          h('span', { class: 'footer-meta-chip is-wip', text: 'Work in progress · amélioration continue' }),
+          buildCreatorControl()
         )
       ),
       h(
-        'a',
-        {
-          class: 'license-badge',
-          href: 'https://github.com/Kersz96/le-co-t-de-la-transition/blob/main/LICENSE',
-          target: '_blank',
-          rel: 'noopener',
-        },
-        iconSvg('shield', 16),
-        'GNU GPL-3.0-or-later · Copyleft'
+        'div',
+        { class: 'footer-actions' },
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'report-footer-btn',
+            id: 'report-error-btn',
+            onclick: () => openReportModal(region),
+          },
+          iconSvg('flag', 16),
+          'Signaler une erreur'
+        ),
+        h(
+          'a',
+          {
+            class: 'license-badge',
+            href: `${REPO_URL}/blob/main/LICENSE`,
+            target: '_blank',
+            rel: 'noopener',
+          },
+          iconSvg('shield', 16),
+          'GNU GPL-3.0-or-later · Copyleft'
+        )
       )
     )
   );
@@ -1426,9 +1609,23 @@ function buildPage(): void {
     sourcesSection
   );
 
-  app.replaceChildren(topbar, header, nav, statusStrip, main, footer);
+  const pageShell = h(
+    'div',
+    { class: 'page-shell' },
+    buildAlpineBackdrop(),
+    h('div', { class: 'page-content' }, printMeta, topbar, header, nav, statusStrip, main, footer)
+  );
+
+  app.replaceChildren(pageShell);
   setupActiveNavHighlight(nav);
   refresh();
 }
 
 buildPage();
+
+if (isViewingShared && typeof window !== 'undefined') {
+  const syntheseEl = document.getElementById('synthese');
+  if (syntheseEl && typeof syntheseEl.scrollIntoView === 'function') {
+    syntheseEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }
+}

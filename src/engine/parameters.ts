@@ -296,7 +296,7 @@ export const SOURCES: Source[] = [
   {
     id: 'hypotheses-modele',
     label: 'Hypothèses de modélisation propres au simulateur (documentées dans SOURCES.md)',
-    url: 'https://github.com/Kersz96/le-co-t-de-la-transition/blob/main/SOURCES.md',
+    url: 'https://github.com/Kersz96/le-cout-de-la-transition/blob/main/SOURCES.md',
     reliability: 'indicative',
     theme: 'methode',
     note: 'Rendement de pompe à chaleur (×3,5), coûts d’usage au kilomètre, décote seconde main (−40 %), surcoût indicatif circuits courts (+5 %).',

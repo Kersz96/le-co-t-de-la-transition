@@ -58,7 +58,7 @@ export const MESSAGES_FR: UiMessages = {
     'Calculez concrètement ce que coûte votre transition énergétique — et ce qu’elle vous fait économiser. Ajustez chaque levier pour comparer votre situation actuelle, votre situation projetée et votre gain annuel.',
   ctaStart: 'Commencer la simulation',
   ctaMethod: 'Comprendre la méthode',
-  regionLabel: 'Territoire & aides',
+  regionLabel: 'Votre localisation',
   resetLabel: 'Réinitialiser',
   nav: {
     transport: '01 · Transport',

@@ -5,13 +5,13 @@
   "type": "module",
   "license": "GPL-3.0-or-later",
   "description": "Simulateur open source (Copyleft GPLv3), déterministe et sourcé du coût de la transition énergétique — France, Belgique (Wallonie & Bruxelles) et extensible multi-pays.",
-  "homepage": "https://kersz96.github.io/le-co-t-de-la-transition/",
+  "homepage": "https://kersz96.github.io/le-cout-de-la-transition/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Kersz96/le-co-t-de-la-transition.git"
+    "url": "https://github.com/Kersz96/le-cout-de-la-transition.git"
   },
   "bugs": {
-    "url": "https://github.com/Kersz96/le-co-t-de-la-transition/issues"
+    "url": "https://github.com/Kersz96/le-cout-de-la-transition/issues"
   },
   "keywords": [
     "climat",

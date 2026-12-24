@@ -2,7 +2,7 @@
 
 Simulateur web **open source (GNU GPLv3 — Copyleft)**, gratuit et sans compte, qui permet d’estimer concrètement le **coût, les économies et les émissions de CO₂ évitées** de sa transition énergétique dans quatre domaines : transport, logement et chauffage, alimentation et biens durables.
 
-**Démo en ligne** : [https://kersz96.github.io/le-co-t-de-la-transition/](https://kersz96.github.io/le-co-t-de-la-transition/)
+**Démo en ligne** : [https://kersz96.github.io/le-cout-de-la-transition/](https://kersz96.github.io/le-cout-de-la-transition/)
 
 ## Territoires pris en charge (extensible multi-pays & multi-langues)
 
