@@ -29,10 +29,10 @@ export interface ExplainOutput {
  * Appel du service d'explication (backend FastAPI externe).
  *
  * Le moteur déterministe a DÉJÀ calculé les résultats : on envoie entrées,
- * résultats et sources au backend, qui fait relire ces chiffres par un
- * modèle Mistral avec un prompt strict (aucun chiffre inventé), étayé par
- * la littérature scientifique et l'actualité écologique/énergétique.
- * La clé API Mistral reste côté serveur, jamais dans le navigateur.
+ * résultats et sources au backend, qui fait relire ces chiffres par Gemini
+ * avec un prompt strict (aucun chiffre inventé), étayé par la littérature
+ * scientifique et l'actualité écologique/énergétique.
+ * La clé API Gemini reste côté serveur, jamais dans le navigateur.
  */
 export async function explainResults(
   inputs: SimulatorInputs,

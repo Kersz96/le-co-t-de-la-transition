@@ -2,12 +2,12 @@
 
 Reçoit les entrées, les résultats DÉJÀ calculés par le moteur déterministe
 (qui tourne dans le navigateur) et les sources, puis fait rédiger une
-explication pédagogique par un modèle Mistral avec un prompt strict :
+explication pédagogique par Gemini (Google AI Studio) avec un prompt strict :
 aucun chiffre inventé, aucune contradiction des résultats fournis, étayée
 par la littérature scientifique et croisée avec l'actualité écologique et
 énergétique.
 
-La clé API Mistral et la configuration du service restent ici, côté serveur.
+La clé API Gemini et la configuration du service restent ici, côté serveur.
 """
 
 import json
@@ -15,6 +15,7 @@ import os
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -23,8 +24,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-MISTRAL_API_KEY = os.environ.get("MISTRAL_API_KEY", "")
-MODEL = os.environ.get("MISTRAL_MODEL", "mistral-small-latest")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+GEMINI_TIMEOUT_S = float(os.environ.get("GEMINI_TIMEOUT_S", "45"))
+
 ALLOWED_ORIGINS = [
     o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",") if o.strip()
 ]
@@ -85,7 +89,7 @@ Termine par une courte phrase rappelant que ces résultats sont des ordres de
 grandeur pédagogiques issus d'un modèle simplifié et ne remplacent pas un audit
 ou un devis personnalisé."""
 
-app = FastAPI(title="Le coût de la transition — service d'explication", version="0.2.0")
+app = FastAPI(title="Le coût de la transition — service d'explication (Gemini)", version="0.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -177,7 +181,7 @@ def fetch_ecology_news() -> list[dict]:
         try:
             req = urllib.request.Request(
                 feed_url,
-                headers={"User-Agent": "LeCoutDeLaTransition/0.2 (+https://kersz96.github.io/le-co-t-de-la-transition/)"},
+                headers={"User-Agent": "LeCoutDeLaTransition/0.3 (+https://kersz96.github.io/le-co-t-de-la-transition/)"},
             )
             with urllib.request.urlopen(req, timeout=NEWS_FETCH_TIMEOUT_S) as resp:
                 raw = resp.read(250_000)
@@ -192,51 +196,100 @@ def fetch_ecology_news() -> list[dict]:
         return list(_news_cache[1])
 
 
-def call_model(messages: list[dict]) -> str:
-    """Appel unique au modèle. Isolé pour être substituable en test."""
-    from mistralai import Mistral
+def extract_gemini_text(data: dict) -> str:
+    """Extrait le texte final (hors pensées internes éventuelles) d'une réponse Gemini."""
+    candidates = data.get("candidates") or []
+    if not candidates:
+        raise RuntimeError("Aucune réponse retournée par Gemini.")
+    parts = candidates[0].get("content", {}).get("parts", [])
+    chunks = [
+        str(p.get("text", ""))
+        for p in parts
+        if isinstance(p, dict) and p.get("text") and not p.get("thought", False)
+    ]
+    text = "".join(chunks).strip()
+    if not text:
+        raise RuntimeError("Réponse vide retournée par Gemini.")
+    return text
 
-    client = Mistral(api_key=MISTRAL_API_KEY)
-    response = client.chat.complete(
-        model=MODEL,
-        messages=messages,
-        temperature=0.25,
-        max_tokens=1300,
+
+def call_model(messages: list[dict]) -> str:
+    """Appel unique à l'API REST Gemini (stdlib urllib). Isolé pour être substituable en test."""
+    system_parts: list[dict] = []
+    contents: list[dict] = []
+
+    for msg in messages:
+        role = msg.get("role", "user")
+        text = str(msg.get("content", ""))
+        if role == "system":
+            system_parts.append({"text": text})
+        else:
+            gemini_role = "model" if role == "assistant" else "user"
+            contents.append({"role": gemini_role, "parts": [{"text": text}]})
+
+    body: dict = {
+        "contents": contents,
+        "generationConfig": {
+            "temperature": 0.25,
+            "maxOutputTokens": 1500,
+        },
+    }
+    if system_parts:
+        body["systemInstruction"] = {"parts": system_parts}
+
+    model_slug = urllib.parse.quote(GEMINI_MODEL.strip(), safe="")
+    url = f"{GEMINI_API_BASE}/{model_slug}:generateContent"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": GEMINI_API_KEY.strip(),
+        },
+        method="POST",
     )
-    content = response.choices[0].message.content
-    if isinstance(content, list):
-        return "".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
-    return str(content)
+
+    try:
+        with urllib.request.urlopen(req, timeout=GEMINI_TIMEOUT_S) as resp:
+            raw = resp.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"Gemini HTTP {exc.code} : {err_body}") from exc
+
+    return extract_gemini_text(json.loads(raw))
 
 
 def format_upstream_error(exc: Exception) -> str:
-    """Transforme les erreurs API Mistral fréquentes en messages français lisibles."""
+    """Transforme les erreurs API Gemini fréquentes en messages français lisibles."""
     msg = str(exc)
     lower = msg.lower()
-    if "402" in msg or "billing_no_api_budget_configured" in lower or "subscription" in lower:
-        return (
-            "Le service d'explication IA nécessite l'activation d'un abonnement ou d'un "
-            "budget API sur le compte Mistral côté serveur (erreur 402). "
-            "Vos calculs chiffrés ci-dessus restent entièrement complets et fiables."
-        )
-    if "401" in msg or "unauthorized" in lower or "invalid api key" in lower:
-        return "La clé API Mistral configurée sur le serveur semble invalide ou expirée."
-    if "429" in msg or "rate limit" in lower:
-        return "Le fournisseur IA est temporairement saturé. Réessayez dans une minute."
-    return f"Erreur lors de l'appel au modèle : {msg}"
+    if "api_key_invalid" in lower or "401" in msg or "403" in msg or "permission_denied" in lower:
+        return "La clé API Gemini configurée sur le serveur semble invalide ou non autorisée (vérifiez GEMINI_API_KEY sur Render)."
+    if "404" in msg or "not_found" in lower:
+        return f"Le modèle Gemini configuré (« {GEMINI_MODEL} ») est introuvable (vérifiez GEMINI_MODEL sur Render)."
+    if "429" in msg or "resource_exhausted" in lower or "quota" in lower or "rate limit" in lower:
+        return "Le quota gratuit de l'API Gemini est temporairement atteint. Réessayez dans une minute."
+    if "402" in msg or "billing" in lower:
+        return "Le compte API Gemini nécessite l'activation de la facturation pour ce modèle."
+    return f"Erreur lors de l'appel à Gemini : {msg}"
 
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "model": MODEL, "configured": bool(MISTRAL_API_KEY)}
+    return {
+        "status": "ok",
+        "provider": "gemini",
+        "model": GEMINI_MODEL,
+        "configured": bool(GEMINI_API_KEY),
+    }
 
 
 @app.post("/api/explain", response_model=ExplainResponse)
 def explain(payload: ExplainRequest, request: Request) -> ExplainResponse:
     rate_limit(request.client.host if request.client else "unknown")
 
-    if not MISTRAL_API_KEY:
-        raise HTTPException(status_code=503, detail="Service non configuré : MISTRAL_API_KEY manquante.")
+    if not GEMINI_API_KEY:
+        raise HTTPException(status_code=503, detail="Service non configuré : GEMINI_API_KEY manquante.")
 
     data_json = json.dumps(
         {"inputs": payload.inputs, "results": payload.results, "sources": payload.sources},

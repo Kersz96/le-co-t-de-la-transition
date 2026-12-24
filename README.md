@@ -20,7 +20,7 @@ dans l'esprit des travaux de Jean-Marc Jancovici et des rapports du GIEC.
   les calculs tournent entièrement dans le navigateur de l'utilisateur.
 - **Transparence scientifique** : chaque formule affiche ses hypothèses, sa source
   (GIEC, ADEME Base Empreinte, etc.) et sa date de référence.
-- **IA en appoint pédagogique** : un modèle de langage (Mistral) sert uniquement à
+- **IA en appoint pédagogique** : un modèle de langage (Gemini) sert uniquement à
   **expliquer** des résultats déjà calculés par le moteur déterministe. Il n'invente
   aucun chiffre.
 
@@ -31,9 +31,9 @@ dans l'esprit des travaux de Jean-Marc Jancovici et des rapports du GIEC.
 - `src/` — interface web statique (Vite + TypeScript) : page à défilement par
   catégories, champs de situation, curseurs d'effort, graphes, export JSON/PDF.
 - `backend/` — petit service FastAPI expose `POST /api/explain` : il transmet au
-  modèle Mistral les entrées, les résultats calculés et les sources, et renvoie une
+  modèle Gemini les entrées, les résultats calculés et les sources, et renvoie une
   explication en langage naturel. Déployé séparément chez un hébergeur externe,
-  avec la clé API Mistral en variable d'environnement (jamais dans le code).
+  avec la clé API Gemini en variable d'environnement (jamais dans le code).
 - Déploiement du frontend : GitHub Pages (site statique public, gratuit).
 
 ## Avertissement
@@ -64,7 +64,7 @@ Backend d'explication IA : voir [`backend/README.md`](backend/README.md).
   Dans les settings du dépôt : **Settings → Pages → Build and deployment →
   Source : GitHub Actions**.
 - **Backend IA** : déployé sur Render (`https://le-cout-de-la-transition.onrender.com`,
-  Dockerfile fourni), avec `MISTRAL_API_KEY` en variable d'environnement. Son URL
+  Dockerfile fourni), avec `GEMINI_API_KEY` en variable d'environnement. Son URL
   est configurée côté code (`src/explain.ts` / `VITE_EXPLAIN_ENDPOINT`) afin que
   l'utilisateur ne voie que le bouton d'analyse.
 

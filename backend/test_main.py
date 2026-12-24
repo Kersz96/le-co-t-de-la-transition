@@ -1,4 +1,4 @@
-"""Tests du service d'explication (aucun appel réel au modèle ni au réseau)."""
+"""Tests du service d'explication Gemini (aucun appel réel au modèle ni au réseau)."""
 
 import sys
 from pathlib import Path
@@ -13,7 +13,7 @@ import main  # noqa: E402
 
 @pytest.fixture()
 def client(monkeypatch):
-    monkeypatch.setattr(main, "MISTRAL_API_KEY", "cle-de-test")
+    monkeypatch.setattr(main, "GEMINI_API_KEY", "cle-de-test-gemini")
     monkeypatch.setattr(main, "RATE_LIMIT_REQUESTS", 100)
     monkeypatch.setattr(
         main,
@@ -34,17 +34,20 @@ def client(monkeypatch):
 def test_health(client):
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json()["status"] == "ok"
-    assert response.json()["configured"] is True
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["provider"] == "gemini"
+    assert body["configured"] is True
 
 
 def test_explain_sans_cle_api(monkeypatch):
-    monkeypatch.setattr(main, "MISTRAL_API_KEY", "")
+    monkeypatch.setattr(main, "GEMINI_API_KEY", "")
     monkeypatch.setattr(main, "fetch_ecology_news", lambda: [])
     main._hits.clear()
     with TestClient(main.app) as c:
         response = c.post("/api/explain", json={"inputs": {}, "results": {}, "sources": []})
     assert response.status_code == 503
+    assert "GEMINI_API_KEY" in response.json()["detail"]
 
 
 def test_explain_transmet_resultats_sources_et_actualites_au_modele(client, monkeypatch):
@@ -107,19 +110,32 @@ def test_erreur_modele_devient_502(client, monkeypatch):
     assert response.status_code == 502
 
 
-def test_erreur_402_mistral_message_clair(client, monkeypatch):
-    def billing_error(messages):
-        raise RuntimeError(
-            'API error occurred: Status 402 {"type":"billing_no_api_budget_configured","code":"2314"}'
-        )
+def test_erreur_quota_gemini_message_clair(client, monkeypatch):
+    def quota_error(messages):
+        raise RuntimeError('Gemini HTTP 429 : {"error":{"status":"RESOURCE_EXHAUSTED"}}')
 
-    monkeypatch.setattr(main, "call_model", billing_error)
+    monkeypatch.setattr(main, "call_model", quota_error)
     response = client.post("/api/explain", json={"inputs": {}, "results": {}, "sources": []})
     assert response.status_code == 502
     detail = response.json()["detail"]
-    assert "Mistral" in detail
-    assert "402" in detail
-    assert "billing_no_api_budget_configured" not in detail
+    assert "Gemini" in detail
+    assert "quota" in detail.lower()
+
+
+def test_extract_gemini_text_ignore_thoughts():
+    payload = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {"text": "réflexion interne", "thought": True},
+                        {"text": "**Votre trajectoire**\nExplication claire."},
+                    ]
+                }
+            }
+        ]
+    }
+    assert main.extract_gemini_text(payload) == "**Votre trajectoire**\nExplication claire."
 
 
 def test_parse_rss_items():
