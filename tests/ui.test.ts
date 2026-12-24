@@ -62,19 +62,19 @@ describe('code couleur unifié, résultats et accessibilité du langage', () => 
     expect(text).not.toContain('NaN');
   });
 
-  it('rend les décors latéraux non interactifs (bricolage, atome, mécanique, Alpes, étoiles)', async () => {
+  it('rend les décors latéraux abstraits sans les mentions textuelles retirées', async () => {
     await loadApp();
     const margins = document.querySelector('.alpine-margins');
     expect(margins).not.toBeNull();
-    expect(margins!.querySelectorAll('.alpine-rail.left .alpine-vignette svg').length).toBeGreaterThanOrEqual(4);
-    expect(margins!.querySelectorAll('.alpine-rail.right .alpine-vignette svg').length).toBeGreaterThanOrEqual(4);
+    expect(margins!.querySelector('[data-motif="bricolage-diy"] svg')).not.toBeNull();
+    expect(margins!.querySelector('[data-motif="atome-energie"] svg')).not.toBeNull();
+    expect(margins!.querySelector('[data-motif="alpes"] svg')).not.toBeNull();
+    expect(margins!.querySelector('[data-motif="mecanique-auto"] svg')).not.toBeNull();
     const svgText = margins!.textContent ?? '';
-    expect(svgText).toContain('ATELIER · DIY');
-    expect(svgText).toContain('ATOME · kWh');
-    expect(svgText).toContain('MÉCA · 4T');
-    expect(svgText).not.toContain('GALIBIER');
-    expect(svgText).not.toContain('CRÊTE');
-    expect(svgText).not.toContain('IZOARD');
+    expect(svgText).not.toContain('ATELIER');
+    expect(svgText).not.toContain('ATOME');
+    expect(svgText).not.toContain('ALPES');
+    expect(svgText).not.toContain('MÉCA');
   });
 
   it('le curseur d’isolation met à jour les résultats du Logement et le libellé qualitatif', async () => {
