@@ -1,6 +1,5 @@
-"""Tests du service d'explication (aucun appel réel au modèle)."""
+"""Tests du service d'explication (aucun appel réel au modèle ni au réseau)."""
 
-import importlib
 import sys
 from pathlib import Path
 
@@ -16,6 +15,18 @@ import main  # noqa: E402
 def client(monkeypatch):
     monkeypatch.setattr(main, "MISTRAL_API_KEY", "cle-de-test")
     monkeypatch.setattr(main, "RATE_LIMIT_REQUESTS", 100)
+    monkeypatch.setattr(
+        main,
+        "fetch_ecology_news",
+        lambda: [
+            {
+                "source": "Bon Pote",
+                "title": "Bilan climatique 2025 : ce qu'il faut retenir",
+                "link": "https://bonpote.com/exemple",
+                "published": "2026-01-15",
+            }
+        ],
+    )
     main._hits.clear()
     return TestClient(main.app)
 
@@ -29,18 +40,19 @@ def test_health(client):
 
 def test_explain_sans_cle_api(monkeypatch):
     monkeypatch.setattr(main, "MISTRAL_API_KEY", "")
+    monkeypatch.setattr(main, "fetch_ecology_news", lambda: [])
     main._hits.clear()
     with TestClient(main.app) as c:
         response = c.post("/api/explain", json={"inputs": {}, "results": {}, "sources": []})
     assert response.status_code == 503
 
 
-def test_explain_transmet_les_resultats_au_modele(client, monkeypatch):
+def test_explain_transmet_resultats_sources_et_actualites_au_modele(client, monkeypatch):
     captured = {}
 
     def fake_call_model(messages):
         captured["messages"] = messages
-        return "Explication factice basée sur les chiffres fournis."
+        return "Explication factice basée sur les chiffres fournis et la littérature scientifique."
 
     monkeypatch.setattr(main, "call_model", fake_call_model)
 
@@ -51,14 +63,20 @@ def test_explain_transmet_les_resultats_au_modele(client, monkeypatch):
     }
     response = client.post("/api/explain", json=payload)
     assert response.status_code == 200
-    assert "factice" in response.json()["explanation"]
+    body = response.json()
+    assert "factice" in body["explanation"]
+    assert len(body["news_sources"]) == 1
+    assert body["news_sources"][0]["source"] == "Bon Pote"
 
     system = captured["messages"][0]["content"]
     assert "N'invente AUCUN chiffre" in system
+    assert "littérature scientifique" in system
+    assert "actualité" in system
     user = captured["messages"][1]["content"]
     assert "2929.92" in user
     assert "1127.424" in user
-    # Température basse pour la fidélité aux chiffres.
+    assert "ACTUALITES_CONTEXTE" in user
+    assert "Bilan climatique 2025" in user
     assert captured["messages"][0]["role"] == "system"
 
 
@@ -87,3 +105,31 @@ def test_erreur_modele_devient_502(client, monkeypatch):
     monkeypatch.setattr(main, "call_model", failing)
     response = client.post("/api/explain", json={"inputs": {}, "results": {}, "sources": []})
     assert response.status_code == 502
+
+
+def test_erreur_402_mistral_message_clair(client, monkeypatch):
+    def billing_error(messages):
+        raise RuntimeError(
+            'API error occurred: Status 402 {"type":"billing_no_api_budget_configured","code":"2314"}'
+        )
+
+    monkeypatch.setattr(main, "call_model", billing_error)
+    response = client.post("/api/explain", json={"inputs": {}, "results": {}, "sources": []})
+    assert response.status_code == 502
+    detail = response.json()["detail"]
+    assert "Mistral" in detail
+    assert "402" in detail
+    assert "billing_no_api_budget_configured" not in detail
+
+
+def test_parse_rss_items():
+    xml = b"""<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel>
+      <item><title>Transition energetique 2026</title><link>https://exemple.fr/1</link><pubDate>Mon, 01 Dec 2026</pubDate></item>
+      <item><title>Solaire record en Europe</title><link>https://exemple.fr/2</link></item>
+      <item><title>Troisieme article ignore</title><link>https://exemple.fr/3</link></item>
+    </channel></rss>"""
+    items = main._parse_rss_items(xml, "TestMedia", limit=2)
+    assert len(items) == 2
+    assert items[0]["source"] == "TestMedia"
+    assert items[0]["title"] == "Transition energetique 2026"

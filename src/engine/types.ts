@@ -8,11 +8,20 @@
 
 export type Reliability = 'sourced' | 'indicative';
 
+export type SourceTheme =
+  | 'climat'
+  | 'transport'
+  | 'logement'
+  | 'alimentation'
+  | 'consommation'
+  | 'methode';
+
 export interface Source {
   id: string;
   label: string;
   url: string;
   reliability: Reliability;
+  theme?: SourceTheme;
   note?: string;
 }
 
@@ -94,9 +103,13 @@ export interface LogementInputs {
 }
 
 export interface AlimentationInputs {
+  /** Régime actuel de référence (par défaut 'carne_moyen'). */
+  currentDiet?: Diet;
   diet: Diet;
   localFood: boolean;
   persons: number;
+  /** Budget alimentaire mensuel actuel par personne en € (par défaut 310 €, INSEE 2025). */
+  monthlyBudgetEurPerPerson?: number;
 }
 
 export interface ConsommationInputs {
@@ -105,6 +118,12 @@ export interface ConsommationInputs {
   jeansPerYear: number;
   /** Part d'achats de seconde main / reconditionné (0 à 1). */
   secondHandShare: number;
+  /** Prix neuf moyen d'un smartphone en € (par défaut 500 €). */
+  smartphonePriceEur?: number;
+  /** Prix neuf moyen d'un ordinateur portable en € (par défaut 800 €). */
+  laptopPriceEur?: number;
+  /** Prix neuf moyen d'un jean en € (par défaut 70 €). */
+  jeansPriceEur?: number;
 }
 
 export interface SimulatorInputs {

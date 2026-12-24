@@ -3,36 +3,57 @@
 Chaque paramètre du moteur (`src/engine/parameters.ts`) porte sa source et son
 niveau de fiabilité. Deux niveaux sont assumés et affichés dans l'interface :
 
-- **sourcé** : valeur publiée, référence vérifiable ;
+- **sourcé** : valeur publiée, référence scientifique ou institutionnelle vérifiable ;
 - **indicatif** : ordre de grandeur ou hypothèse de modélisation à consolider.
 
-## Facteurs d'émission et prix (valeurs sourcées)
+## Littérature scientifique & cadre climatique
+
+| Référence | Apport principal | Lien |
+| --- | --- | --- |
+| GIEC / IPCC AR6 Synthesis Report (2023) | Trajectoire neutralité carbone 2050 (~2 tCO₂e/pers./an) ; chaque dixième de degré compte | [ipcc.ch](https://www.ipcc.ch/assessment-report/ar6/) |
+| Friedlingstein et al. — Global Carbon Budget 2025 | 38,1 GtCO₂ fossiles en 2025 (425,7 ppm) ; budgets résiduels : 170 Gt (+1,5 °C) et 1 055 Gt (+2 °C) | [globalcarbonbudget.org](https://globalcarbonbudget.org/gcb-2025/) |
+| Citepa — Rapport Secten édition 2026 | Émissions territoriales françaises : 359 MtCO₂e en 2025 | [citepa.org](https://www.citepa.org/le-rapport-secten-edition-2026-est-en-ligne/) |
+| Ivanova et al., *Environmental Research Letters* (2020) | Méta-analyse des leviers individuels d’atténuation (mobilité, rénovation, alimentation végétale) | [IOPscience](https://iopscience.iop.org/article/10.1088/1748-9326/ab8589) |
+| Notz & Stroeve, *Science* (2016) | ~3 ± 0,3 m² de banquise arctique estivale perdue par tonne de CO₂ émise | [PubMed](https://pubmed.ncbi.nlm.nih.gov/27811286/) |
+| ICCT (2025) — EU Passenger Car LCA Update | VE à batterie : −73 % d’émissions cycle de vie vs essence en Europe | [evbenefits.org](https://evbenefits.org/) |
+| RTE (2026) — Bilan électrique 2025 | Mix électrique français très bas-carbone, levier clé d’électrification (PAC, VE) | [rte-france.com](https://analysesetdonnees.rte-france.com/bilan-electrique-2025/synthese) |
+| AIE / IEA (2022 & WEO 2025) — *The Future of Heat Pumps* | Décarbonation du chauffage résidentiel par pompes à chaleur (> 500 MtCO₂/an en 2030) | [iea.org](https://www.iea.org/reports/the-future-of-heat-pumps) |
+| Scarborough et al., *Nature Food* (2023) | 55 504 participants, 570 ACV : végan ~−65 % vs carné moyen (~−75 % vs très carné) et ~−41 % vs végétarien | [PMC10365988](https://pmc.ncbi.nlm.nih.gov/articles/PMC10365988/) |
+| EAT-Lancet Commission (2025) | Systèmes alimentaires (~30 % des GES) ; régime végétalisé divise par deux les émissions | [eatforum.org](https://eatforum.org/eat-lancet/summary-report/) |
+| Poore & Nemecek, *Science* (2018) | Empreintes par kg : bœuf 60, fromage ~24, porc ~7, poulet ~6, pois 1 kgCO₂e/kg | [Our World in Data](https://ourworldindata.org/grapher/ghg-per-kg-poore) |
+| Springmann et al., *The Lancet Planetary Health* (2021) | Pays à revenu élevé : régimes durables (flexitarien, végétarien, végan) −10 % à −34 % moins chers | [PMC8581186](https://pmc.ncbi.nlm.nih.gov/articles/PMC8581186/) |
+| ADEME & ARCEP (2025) — Numérique en France | La fabrication des terminaux concentre la majorité de l’empreinte carbone et métallique | [infos.ademe.fr](https://infos.ademe.fr/magazine-janvier-2025/numerique-quel-impact-environnemental-en-2022/) |
+| ADEME (2022 / 2025) — Produits reconditionnés | Smartphone reconditionné : −64 % à −87 % d’impact annuel (PC portable : −43 % à −97 %) | [librairie.ademe.fr](https://librairie.ademe.fr/economie-circulaire-et-dechets/5241-evaluation-de-l-impact-environnemental-d-un-ensemble-de-produits-reconditionnes.html) |
+
+## Facteurs d'émission, prix et aides (valeurs sourcées)
 
 | Paramètre | Valeur | Source |
 | --- | --- | --- |
-| Voiture essence / diesel / hybride / électrique (cycle de vie, par véhicule) | 0,218 / 0,205 / 0,148 / 0,103 kgCO2e/km | ADEME Base Empreinte®, modèle voiture ADEME 2025, repris par [carbone.eco](https://carbone.eco/calcul-carbone/voiture) |
+| Voiture essence / diesel / hybride / électrique (cycle de vie, par véhicule) | 0,218 / 0,205 / 0,148 / 0,103 kgCO₂e/km | ADEME Base Empreinte®, modèle voiture ADEME 2025, repris par [carbone.eco](https://carbone.eco/calcul-carbone/voiture) |
 | Gabarits citadine / berline / SUV | ×0,85 / ×1,12 / ×1,45 | idem |
-| TGV | 0,0029 kgCO2e/passager.km | ADEME Base Empreinte®, via [roadmate.io](https://www.roadmate.io/nos-outils/calcul-empreinte-carbone-trajet/) |
-| Autocar | 0,038 kgCO2e/passager.km | ADEME Base Empreinte®, via [centrale-autocar.com](https://www.centrale-autocar.com/guides/empreinte-carbone-bus) |
+| TGV | 0,0029 kgCO₂e/passager.km | ADEME Base Empreinte®, via [roadmate.io](https://www.roadmate.io/nos-outils/calcul-empreinte-carbone-trajet/) |
+| Autocar | 0,038 kgCO₂e/passager.km | ADEME Base Empreinte®, via [centrale-autocar.com](https://www.centrale-autocar.com/guides/empreinte-carbone-bus) |
 | Électricité ménages | 0,26 € TTC/kWh (260 €/MWh, S1 2025) | [SDES](https://www.statistiques.developpement-durable.gouv.fr/prix-du-gaz-et-de-lelectricite-au-premier-semestre-2025) |
 | Gaz naturel (chauffage) | 0,11845 € TTC/kWh (janv. 2025) | [CRE, prix repère](https://www.eniplenitude.fr/en-lumiere/energies-renouvelables/marche-energie/prix-gaz-naturel) |
-| MaPrimeRénov’ PAC air/eau, profil modeste | 4 000 € (dans la limite de 12 000 € de dépense) | [economie.gouv.fr](https://www.economie.gouv.fr/particuliers/faire-des-economies-denergie/maprimerenov-parcours-par-geste-la-prime-pour-la-renovation-energetique) |
+| Plafonds de ressources MaPrimeRénov’ 2026 (Bleu, Jaune, Violet, Rose) | Barèmes Hors IDF et IDF par taille de foyer | [France Rénov’ / Anah](https://france-renov.gouv.fr/bareme) |
+| MaPrimeRénov’ PAC air/eau | 5 000 € (Bleu), 4 000 € (Jaune), 3 000 € (Violet), 0 € (Rose) | [economie.gouv.fr](https://www.economie.gouv.fr/particuliers/faire-des-economies-denergie/maprimerenov-parcours-par-geste-la-prime-pour-la-renovation-energetique) |
 | Isolation thermique par l’extérieur | 120–270 €/m² ; ≈ −25 % de déperditions | [quelleenergie.fr](https://www.quelleenergie.fr/economies-energie/isolation-thermique/prix-au-m2-pour-isoler-par-l-exterieur) |
-| Alimentation, moyenne française | 2,1 tCO2e/an/personne (22 % de l’empreinte) | [Nos Gestes Climat / ADEME](https://nosgestesclimat.fr/themes/empreinte-carbone-alimentation) |
-| Régime végétarien / circuits courts | −1,12 t / −0,17 tCO2e/an/personne | Carbone 4 (2019), repris par [ecotoxicologie.fr](https://ecotoxicologie.fr/empreinte-carbone-alimentation) |
-| Empreintes alimentaires par kg | bœuf 60, fromage ~24, porc ~7, poulet ~6, pois 1 kgCO2e/kg | Poore & Nemecek, [Science (2018)](https://ourworldindata.org/grapher/ghg-per-kg-poore), via Our World in Data |
+| Alimentation, moyenne française | 2,1 tCO₂e/an/personne (22–25 % de l’empreinte) | [Nos Gestes Climat / ADEME](https://nosgestesclimat.fr/themes/empreinte-carbone-alimentation) |
+| Budget alimentaire mensuel moyen | ~310 €/mois/personne (12,5 % des dépenses ménages) | [INSEE (2025)](https://www.insee.fr/fr/statistiques/2830276) |
+| Régime végétarien / circuits courts | −1,12 t / −0,17 tCO₂e/an/personne | Carbone 4 (2019), repris par [ecotoxicologie.fr](https://ecotoxicologie.fr/empreinte-carbone-alimentation) |
+| Régime végétalien (100 % végétal) | ×0,33 (−67 % vs moyenne, ~−30 % vs végétarien) | Scarborough et al., [*Nature Food* (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10365988/) & Poore & Nemecek (*Science*, 2018) |
 
 ## Valeurs indicatives (à consolider)
 
 | Paramètre | Valeur utilisée | Commentaire |
 | --- | --- | --- |
-| Bus urbain | 0,132 kgCO2e/voyageur.km | ADEME chiffres clés 2018, à actualiser (Base Empreinte® courante) |
-| Facteurs de chauffage | gaz 0,227 ; fioul 0,324 ; électricité FR ~0,056 ; bois ~0,03 kgCO2e/kWh | Valeurs usuelles Base Carbone® ; le mix électrique varie chaque année (RTE) |
+| Bus urbain | 0,132 kgCO₂e/voyageur.km | ADEME chiffres clés, ordre de grandeur bus thermique urbain |
+| Facteurs de chauffage | gaz 0,227 ; fioul 0,324 ; électricité FR ~0,056 ; bois ~0,03 kgCO₂e/kWh | Valeurs usuelles Base Carbone® ; le mix électrique varie selon les usages (RTE) |
 | Prix fioul / bois | 0,13 / 0,08 € TTC/kWh | Ordres de grandeur de marché |
-| Coût d’installation PAC air/eau | 14 500 € (fourchette 11 000–18 000 €) | [pompe-chaleur-prix.fr](https://pompe-chaleur-prix.fr/cout-installation-pompe-a-chaleur-france-2026), méthodologie ADEME 2023 / AFPAC, source secondaire |
-| MaPrimeRénov’ PAC, autres profils | 5 000 / 3 000 / 0 € (très modestes / intermédiaires / supérieurs) | Seul le profil modeste (4 000 €) est confirmé par la source ci-dessus ; barème officiel : [anah.gouv.fr](https://www.anah.gouv.fr/) |
-| Aides isolation (€/m²) | saisie utilisateur | Barèmes évolutifs : france-renov.gouv.fr |
-| Empreintes unitaires des biens | smartphone 70, ordinateur 200, jean 25 kgCO2e | [ADEME Impact CO₂](https://impactco2.fr/outils/numerique), valeurs à remplacer par les valeurs exactes |
+| Coût d’installation PAC air/eau | 14 500 € (fourchette 11 000–18 000 €) | [pompe-chaleur-prix.fr](https://pompe-chaleur-prix.fr/cout-installation-pompe-a-chaleur-france-2026), méthodologie ADEME / AFPAC |
+| Aides isolation (€/m²) | saisie utilisateur | Barèmes évolutifs : [france-renov.gouv.fr](https://france-renov.gouv.fr/bareme) |
+| Empreintes unitaires des biens | smartphone 70, ordinateur 200, jean 25 kgCO₂e | [ADEME Impact CO₂](https://impactco2.fr/outils/numerique) |
+| Prix neufs moyens des biens durables | smartphone 500 €, ordinateur portable 800 €, jean 70 € | Ordres de grandeur France, personnalisables par l’utilisateur |
 
 ## Hypothèses de modélisation propres au simulateur
 
@@ -50,17 +71,16 @@ Documentées ici et dans le code (`hypotheses-modele`) :
   (A 50, B 90, C 150, D 250, E 330, F 450, G 550 kWh/m²/an).
 - **Surface de murs isolée** (si non saisie) : 0,8 × surface habitable.
 - **Pompe à chaleur** : SCOP saisonnier 3,5 ; consommation élec = besoin ÷ SCOP.
-- **Effort d’isolation** : borné à 60 % de réduction des besoins.
-- **Régimes alimentaires** : facteurs multiplicatifs de la référence de 2,1 t
-  (très carné ×1,3 ; flexitarien ×0,8 ; végétalien ×0,6) — hypothèses ;
-  seul le végétarien s’appuie sur Carbone 4 (−1,12 t).
-- **Seconde main / reconditionné** : 70 % des émissions de production du neuf évitées.
-- **Volets financiers non modélisés en V1** : alimentation et biens de consommation
-  (prix trop variables) — signalé dans l’interface.
+- **Ampleur des travaux d’isolation** : bornée à 60 % de réduction des besoins.
+- **Régimes alimentaires — CO₂ et budget** :
+  - CO₂ (multiplicateur de 2,1 tCO₂e/an/pers.) : très carné ×1,35, carné moyen ×1,00, flexitarien ×0,75, végétarien ×0,467 (−1,12 t Carbone 4), végétalien ×0,33 (−67 %, cohérent avec Scarborough et al. 2023).
+  - Budget (multiplicateur du budget saisi, défaut 310 €/mois/pers.) : très carné ×1,15, carné moyen ×1,00, flexitarien ×0,90, végétarien ×0,82, végétalien ×0,75 (Springmann et al., *The Lancet Planetary Health* 2021).
+  - Circuits courts : −170 kgCO₂e/an/pers. (Carbone 4), surcoût indicatif +5 % (vente directe / rémunération producteur).
+- **Seconde main / reconditionné** : 70 % des émissions de production du neuf évitées (ADEME 2022/2025) et décote prix moyenne de −40 % (indicatif).
 
 ## Avertissement
 
 Ces modèles sont des **simplifications pédagogiques**. Ils ne remplacent ni un
 audit énergétique professionnel, ni un devis, ni un conseil personnalisé.
-Les barèmes d’aides évoluent : vérifier sur france-renov.gouv.fr et
-service-public.fr.
+Les barèmes d’aides évoluent : vérifier sur [france-renov.gouv.fr](https://france-renov.gouv.fr) et
+[service-public.fr](https://www.service-public.fr).

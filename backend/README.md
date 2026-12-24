@@ -39,9 +39,9 @@ uvicorn main:app --reload --port 8000
 ## Déploiement pas à pas sur Render (instance de production)
 
 Instance de production actuelle : `https://le-cout-de-la-transition.onrender.com`
-(pre-remplie dans le champ « URL du service d'explication » du site).
+(configurée automatiquement dans le frontend via `src/explain.ts` ou la variable de build `VITE_EXPLAIN_ENDPOINT`, sans champ URL exposé à l'utilisateur).
 
-1. Créer la clé API sur [console.mistral.ai](https://console.mistral.ai) (API keys).
+1. Créer la clé API sur [console.mistral.ai](https://console.mistral.ai) (**API keys**) et **activer un plan API** (offre gratuite *Experiment* ou *Pay-as-you-go* avec plafond mensuel dans **Billing / Plans**, sans quoi Mistral renvoie une erreur HTTP `402 billing_no_api_budget_configured`).
 2. Sur [render.com](https://render.com) : **Sign in with GitHub** → **New +** →
    **Web Service** → connecter le dépôt `Kersz96/le-co-t-de-la-transition`.
 3. Configuration : **Root Directory** = `backend`, **Runtime** = `Docker`,
@@ -49,12 +49,13 @@ Instance de production actuelle : `https://le-cout-de-la-transition.onrender.com
 4. Variables d'environnement :
    - `MISTRAL_API_KEY` = la clé Mistral (saisie manuelle, jamais commitée) ;
    - `MISTRAL_MODEL` = `mistral-small-latest` ;
-   - `ALLOWED_ORIGINS` = `https://kersz96.github.io`.
+   - `ALLOWED_ORIGINS` = `https://kersz96.github.io` ;
+   - `ENABLE_NEWS_FETCH` = `1` (optionnel, défaut `1` : croise la simulation avec des flux RSS écologie/énergie en cache 6 h, avec repli silencieux).
 5. **Create Web Service**, attendre le statut **Live** (3–5 min).
 6. Vérifier `https://<votre-service>.onrender.com/api/health` :
    `{"status":"ok","configured":true}`.
-7. Sur le site, section « Synthèse » : l'URL est préremplie ; le bouton
-   « Expliquer mes résultats avec l'IA » est alors fonctionnel.
+7. Sur le site, section « Synthèse » : l'utilisateur ne voit que le bouton
+   d'analyse IA, prêt à l'emploi.
 
 Note : l'instance gratuite se met en veille après ~15 min d'inactivité ; la
 première requête suivante peut prendre 30–60 s.
@@ -67,19 +68,13 @@ pip install pytest httpx
 pytest test_main.py
 ```
 
-Les tests n'appellent jamais le vrai modèle (`call_model` est substitué).
-
-## Configuration côté frontend
-
-Sur le site, section « Synthèse », renseignez l'URL publique du backend
-(ex. `https://votre-service.onrender.com`) dans le champ « URL du service
-d'explication », puis cliquez sur « Expliquer mes résultats avec l'IA ».
+Les tests n'appellent jamais le vrai modèle (`call_model` est substitué) ni le réseau.
 
 ## Sécurité et coûts
 
 - La clé API ne quitte jamais le serveur.
 - Le rate limiting par IP limite les abus ; ajustez-le selon votre budget.
 - Le prompt système interdit d'inventer des chiffres ; la température est
-  basse (0,2). Restez vigilant : une relecture humaine reste recommandée.
+  basse (0,25). Restez vigilant : une relecture humaine reste recommandée.
 - Surveillez votre consommation API Mistral (console.mistral.ai) et fixez des
   alertes de dépense.

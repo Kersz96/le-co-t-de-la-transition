@@ -63,9 +63,10 @@ Backend d'explication IA : voir [`backend/README.md`](backend/README.md).
   URL : `https://kersz96.github.io/le-co-t-de-la-transition/`.
   Dans les settings du dépôt : **Settings → Pages → Build and deployment →
   Source : GitHub Actions**.
-- **Backend IA** : à déployer chez un hébergeur externe (Dockerfile fourni),
-  avec `MISTRAL_API_KEY` en variable d'environnement. Son URL se renseigne
-  dans la section « Synthèse » du site.
+- **Backend IA** : déployé sur Render (`https://le-cout-de-la-transition.onrender.com`,
+  Dockerfile fourni), avec `MISTRAL_API_KEY` en variable d'environnement. Son URL
+  est configurée côté code (`src/explain.ts` / `VITE_EXPLAIN_ENDPOINT`) afin que
+  l'utilisateur ne voie que le bouton d'analyse.
 
 ## Sources
 

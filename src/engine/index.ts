@@ -5,7 +5,14 @@ import { computeTransport } from './transport';
 import type { SimulationResult, SimulatorInputs } from './types';
 
 export * from './types';
-export { SOURCES, sourceById } from './parameters';
+export {
+  CLIMATE_BENCHMARKS,
+  FOOD_BASELINE_MONTHLY_EUR,
+  GOODS_PRICE_EUR,
+  MAPRIMERENOV_BRACKETS_2026,
+  SOURCES,
+  sourceById,
+} from './parameters';
 
 /**
  * Point d'entrée unique du moteur : fonction pure, déterministe.

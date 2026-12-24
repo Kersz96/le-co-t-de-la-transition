@@ -159,35 +159,58 @@ describe('logement — valeurs de référence calculées à la main', () => {
   });
 });
 
-describe('alimentation — valeurs de référence', () => {
-  it('régime moyen : 2 100 kgCO2e/an/personne', () => {
+describe('alimentation — valeurs de référence et volet financier', () => {
+  it('régime moyen : 2 100 kgCO2e/an/personne et budget de référence 3 720 €/an', () => {
     const r = computeAlimentation({ diet: 'carne_moyen', localFood: false, persons: 1 });
     expect(r.currentCo2Kg).toBe(2100);
     expect(r.projectedCo2Kg).toBe(2100);
+    expect(r.currentCostEur).toBeCloseTo(3720, 6);
+    expect(r.projectedCostEur).toBeCloseTo(3720, 6);
+    expect(r.annualSavingsEur).toBeCloseTo(0, 6);
   });
 
-  it('végétarien + circuits courts : (2 100 − 1 120) − 170 = 810 kg', () => {
+  it('végétarien + circuits courts : (2 100 − 1 120) − 170 = 810 kg et économie nette', () => {
     const r = computeAlimentation({ diet: 'vegetarien', localFood: true, persons: 1 });
     expect(r.projectedCo2Kg).toBeCloseTo(810, 6);
+    // 3 720 × 0,82 × 1,05 = 3 202,92 € → économie ~517,08 €/an
+    expect(r.projectedCostEur).toBeCloseTo(3720 * 0.82 * 1.05, 4);
+    expect(r.annualSavingsEur).toBeGreaterThan(500);
   });
 
-  it('multiplie par le nombre de personnes', () => {
+  it('le régime végétalien est strictement plus sobre en CO₂ et moins cher que le végétarien', () => {
+    const veg = computeAlimentation({ diet: 'vegetarien', localFood: false, persons: 1 });
+    const vegan = computeAlimentation({ diet: 'vegetalien', localFood: false, persons: 1 });
+    expect(vegan.projectedCo2Kg).toBeLessThan(veg.projectedCo2Kg);
+    expect(vegan.projectedCo2Kg).toBeCloseTo(2100 * 0.33, 6);
+    expect(vegan.projectedCostEur).toBeLessThan(veg.projectedCostEur);
+    expect(vegan.annualSavingsEur).toBeCloseTo(3720 * 0.25, 4);
+  });
+
+  it('multiplie émissions et budget par le nombre de personnes', () => {
     const r = computeAlimentation({ diet: 'carne_moyen', localFood: false, persons: 3 });
     expect(r.currentCo2Kg).toBe(6300);
+    expect(r.currentCostEur).toBe(3720 * 3);
   });
 });
 
-describe('consommation — valeurs de référence', () => {
-  it('situation actuelle : 70/2 + 200/4 + 2×25 = 135 kg', () => {
+describe('consommation — valeurs de référence et volet financier', () => {
+  it('situation actuelle : 70/2 + 200/4 + 2×25 = 135 kg et 590 €/an', () => {
     const r = computeConsommation(baseInputs.consommation);
     expect(r.currentCo2Kg).toBeCloseTo(135, 6);
     expect(r.projectedCo2Kg).toBeCloseTo(135, 6);
+    // 500/2 + 800/4 + 2×70 = 590 €
+    expect(r.currentCostEur).toBeCloseTo(590, 6);
+    expect(r.projectedCostEur).toBeCloseTo(590, 6);
+    expect(r.annualSavingsEur).toBeCloseTo(0, 6);
   });
 
-  it('durées de vie allongées + 50 % seconde main', () => {
+  it('durées de vie allongées + 50 % seconde main réduisent CO₂ et budget', () => {
     const r = computeConsommation({ smartphoneYears: 5, laptopYears: 8, jeansPerYear: 2, secondHandShare: 0.5 });
     // (70/5 + 200/8 + 50) × (0,5 + 0,5×0,3) = 89 × 0,65 = 57,85
     expect(r.projectedCo2Kg).toBeCloseTo(57.85, 6);
+    // (500/5 + 800/8 + 140) × (0,5 + 0,5×0,6) = 340 × 0,8 = 272 €
+    expect(r.projectedCostEur).toBeCloseTo(272, 6);
+    expect(r.annualSavingsEur).toBeCloseTo(318, 6);
   });
 });
 
