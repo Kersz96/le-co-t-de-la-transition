@@ -1,5 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import { SOURCES } from './engine/parameters';
 import type { SimulationResult, SimulatorInputs } from './engine/types';
+import { getRegion } from './regions/index';
 
 /**
  * URL du service d'explication (backend FastAPI sur Render).
@@ -28,11 +31,11 @@ export interface ExplainOutput {
 /**
  * Appel du service d'explication (backend FastAPI externe).
  *
- * Le moteur déterministe a DÉJÀ calculé les résultats : on envoie entrées,
- * résultats et sources au backend, qui fait relire ces chiffres par Gemini
- * avec un prompt strict (aucun chiffre inventé), étayé par la littérature
- * scientifique et l'actualité écologique/énergétique.
- * La clé API Gemini reste côté serveur, jamais dans le navigateur.
+ * Transparence : rien n'est transmis tant que l'utilisateur ne clique pas
+ * sur le bouton. Lors du clic, les données chiffrées de la simulation (sans
+ * identité ni compte), le territoire choisi et les sources sont envoyés en
+ * HTTPS au serveur Render, qui interroge l'API Google Gemini avec la clé
+ * gardée côté serveur.
  */
 export async function explainResults(
   inputs: SimulatorInputs,
@@ -42,12 +45,24 @@ export async function explainResults(
   const base = endpointUrl.trim().replace(/\/+$/, '');
   if (!base) throw new Error('Service d’explication non configuré.');
 
+  const region = getRegion(inputs.regionId);
+
   let response: Response;
   try {
     response = await fetch(`${base}/api/explain`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ inputs, results, sources: SOURCES }),
+      body: JSON.stringify({
+        region: {
+          id: region.id,
+          label: region.label,
+          country: region.countryName,
+          context: region.aiJurisdictionContext,
+        },
+        inputs,
+        results,
+        sources: SOURCES,
+      }),
     });
   } catch {
     throw new Error(

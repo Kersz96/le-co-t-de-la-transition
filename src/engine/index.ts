@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { getRegion } from '../regions/index';
 import { computeAlimentation } from './alimentation';
 import { computeConsommation } from './consommation';
 import { computeLogement } from './logement';
@@ -9,20 +12,20 @@ export {
   CLIMATE_BENCHMARKS,
   FOOD_BASELINE_MONTHLY_EUR,
   GOODS_PRICE_EUR,
-  MAPRIMERENOV_BRACKETS_2026,
   SOURCES,
   sourceById,
 } from './parameters';
 
 /**
- * Point d'entrée unique du moteur : fonction pure, déterministe.
+ * Point d'entrée unique du moteur : fonction pure, déterministe, multi-territoires.
  * Aucun appel réseau, aucun aléa, aucune date courante.
  */
 export function simulate(inputs: SimulatorInputs): SimulationResult {
+  const region = getRegion(inputs.regionId);
   const categories = [
-    computeTransport(inputs.transport),
-    computeLogement(inputs.logement),
-    computeAlimentation(inputs.alimentation),
+    computeTransport(inputs.transport, region),
+    computeLogement(inputs.logement, region),
+    computeAlimentation(inputs.alimentation, region),
     computeConsommation(inputs.consommation),
   ];
 

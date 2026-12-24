@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import type { RegionId } from '../regions/types';
+
 /**
  * Types du moteur déterministe « Le coût de la transition ».
  *
@@ -127,6 +131,8 @@ export interface ConsommationInputs {
 }
 
 export interface SimulatorInputs {
+  /** Territoire actif (par défaut 'fr'). */
+  regionId?: RegionId;
   transport: TransportInputs;
   logement: LogementInputs;
   alimentation: AlimentationInputs;

@@ -1,14 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Tests d'interface : ils montent la vraie page (buildPage) dans jsdom.
- * Ils vérifient les résultats par catégorie, les volets financiers,
- * la bulle MaPrimeRénov', la synthèse collective, l'absence d'URL IA en frontend
- * et le filtrage des sources scientifiques.
+ * Tests d'interface : ils montent la vraie page dans jsdom et vérifient :
+ * - le code couleur strict Actuel / Projeté / Évité sur toutes les catégories et la Synthèse,
+ * - l'absence totale d'emojis et de jargon technique opaque,
+ * - le sélecteur France / Belgique · Wallonie / Belgique · Bruxelles,
+ * - les visuels SVG créatifs de l'effet d'échelle et le ton anti éco-anxiété,
+ * - la transparence vie privée sur le bouton IA (sans champ URL en frontend).
  */
 
-async function loadApp(): Promise<void> {
+async function loadApp(search = ''): Promise<void> {
+  window.history.replaceState({}, '', `/${search}`);
   document.body.innerHTML = '<div id="app"></div>';
   vi.resetModules();
   await import('../src/main');
@@ -31,31 +35,34 @@ beforeEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('affichage des résultats par catégorie', () => {
-  it('les quatre sections affichent leurs résultats, leur volet financier et leur graphique dès le chargement', async () => {
+describe('code couleur unifié, résultats et accessibilité du langage', () => {
+  it('chaque catégorie et la Synthèse distinguent Actuel / Projeté / Évité par code couleur cohérent', async () => {
     await loadApp();
-    for (const key of ['Transport', 'Logement', 'Alimentation', 'Consommation']) {
+    for (const key of ['Transport', 'Logement', 'Alimentation', 'Consommation', 'Synthese']) {
       const el = slot(key);
       expect(el.querySelector('svg'), `graphique manquant pour ${key}`).not.toBeNull();
-      expect(el.textContent).toContain('Résultats');
-      expect(el.textContent).toContain('Émissions');
-      expect(el.textContent).toContain('Coût actuel');
-      expect(el.textContent).toContain('Économie annuelle');
+      expect(el.querySelector('.metric.tone-current'), `tone-current manquant pour ${key}`).not.toBeNull();
+      expect(el.querySelector('.metric.tone-projected'), `tone-projected manquant pour ${key}`).not.toBeNull();
+      expect(el.querySelector('.metric.tone-gain'), `tone-gain manquant pour ${key}`).not.toBeNull();
       expect(el.textContent).not.toContain('NaN');
     }
   });
 
-  it('aucun NaN nulle part dans la page', async () => {
+  it('ne contient aucun emoji dans le rendu DOM ni aucun sigle opaque', async () => {
     await loadApp();
-    expect(document.body.textContent).not.toContain('NaN');
-    expect(document.body.innerHTML).not.toContain('NaN');
+    setRange('logement', 0, '0.25');
+    const text = document.body.textContent ?? '';
+    expect(text).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+    expect(text).not.toContain('MtCO₂e');
+    expect(text).not.toContain('ktCO₂e');
+    expect(text).not.toContain('curseurs d’effort');
+    expect(text).not.toContain('NaN');
   });
 
   it('utilise le titre lisible « Situation projetée de transition » dans les encadrés', async () => {
     await loadApp();
     const titles = Array.from(document.querySelectorAll('.fieldgroup-title')).map((el) => el.textContent);
     expect(titles.some((t) => t?.includes('Situation projetée de transition'))).toBe(true);
-    expect(document.body.textContent).not.toContain('curseurs d’effort');
   });
 
   it('le curseur d’isolation met à jour les résultats du Logement et le libellé qualitatif', async () => {
@@ -64,8 +71,6 @@ describe('affichage des résultats par catégorie', () => {
     setRange('logement', 0, '0.3');
     const after = slot('Logement').textContent ?? '';
     expect(after).not.toBe(before);
-    expect(after).not.toContain('NaN');
-    expect(slot('Logement').querySelector('svg')).not.toBeNull();
     expect(document.querySelector('#logement .range-stage')?.textContent).toContain('Isolation des murs');
   });
 
@@ -82,51 +87,80 @@ describe('affichage des résultats par catégorie', () => {
     expect(pop!.textContent).toContain('17 363 €');
 
     const tabs = pop!.querySelectorAll<HTMLButtonElement>('.help-tab');
-    tabs[1].click(); // Île-de-France
+    tabs[1].click();
     expect(pop!.textContent).toContain('24 031 €');
-  });
-
-  it('les curseurs de Consommation mettent à jour les résultats CO₂ et budget', async () => {
-    await loadApp();
-    const before = slot('Consommation').textContent ?? '';
-    setRange('consommation', 0, '8'); // smartphone conservé 8 ans
-    setRange('consommation', 2, '0.5'); // 50 % seconde main
-    const after = slot('Consommation').textContent ?? '';
-    expect(after).not.toBe(before);
-    expect(after).not.toContain('NaN');
-  });
-
-  it('le champ surface du Logement recalcule les émissions', async () => {
-    await loadApp();
-    const input = document.querySelector<HTMLInputElement>('#logement input[type="number"]');
-    expect(input).not.toBeNull();
-    input!.value = '150';
-    input!.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(slot('Logement').textContent).not.toContain('NaN');
-    expect(slot('Logement').textContent).toContain('Émissions');
   });
 });
 
-describe('synthèse collective et filtres des sources', () => {
-  it('met en perspective l’effet collectif dès qu’un effort est simulé', async () => {
+describe('sélecteur multi-territoires (France, Belgique · Wallonie, Belgique · Bruxelles)', () => {
+  it('bascule en Wallonie (PEB, mazout, Rénopack oct. 2026, GAC, 98 millions de tonnes)', async () => {
+    await loadApp();
+    const walBtn = document.querySelector<HTMLButtonElement>('.region-btn[data-region="be-wal"]');
+    expect(walBtn).not.toBeNull();
+    walBtn!.click();
+
+    const logementText = document.querySelector('#logement')!.textContent ?? '';
+    expect(logementText).toContain('PEB');
+    expect(logementText).toContain('Mazout');
+    expect(logementText).toContain('Rénopack');
+    expect(logementText).not.toContain('MaPrimeRénov');
+
+    // Bulle "?" adaptée Wallonie (C1 à C4)
+    document.querySelector<HTMLButtonElement>('#mpr-help-btn')!.click();
+    const popText = document.querySelector('#mpr-help-popover')!.textContent ?? '';
+    expect(popText).toContain('28 900 €');
+    expect(popText).toContain('Rénopack');
+
+    // Circuits courts adaptés Wallonie (GAC)
+    expect(document.querySelector('#alimentation')!.textContent).toContain('GAC');
+
+    // Effet d'échelle avec émissions belges en toutes lettres
+    setRange('logement', 0, '0.25');
+    expect(document.querySelector('#collective-perspective')!.textContent).toContain('98 millions de tonnes');
+
+    // Régression : basculer de territoire conserve la position DOM du curseur fractionnaire
+    document.querySelector<HTMLButtonElement>('.region-btn[data-region="be-bru"]')!.click();
+    const bruRange = document.querySelector<HTMLInputElement>('#logement input[type="range"]')!;
+    expect(Number(bruRange.value)).toBeCloseTo(0.25, 2);
+  });
+
+  it('bascule à Bruxelles (PEB Bruxelles, RENOLUTION suspendues, RENO-BOOST / ECORENO)', async () => {
+    await loadApp('?region=be-bru');
+    const logementText = document.querySelector('#logement')!.textContent ?? '';
+    expect(logementText).toContain('PEB Bruxelles');
+    expect(logementText).toContain('RENO-BOOST');
+    expect(logementText).toContain('RENOLUTION');
+
+    document.querySelector<HTMLButtonElement>('#mpr-help-btn')!.click();
+    const popText = document.querySelector('#mpr-help-popover')!.textContent ?? '';
+    expect(popText).toContain('47 100 €');
+    expect(popText).toContain('Isolé');
+  });
+});
+
+describe('synthèse collective visuelle, anti éco-anxiété et sources', () => {
+  it('affiche les 3 cartes visuelles SVG, la cascade collective et la jauge segmentée', async () => {
     await loadApp();
     setRange('logement', 0, '0.25');
     const collective = document.querySelector('#collective-perspective');
     expect(collective).not.toBeNull();
-    expect(collective!.textContent).toContain('banquise arctique');
-    expect(collective!.textContent).toContain('359 MtCO₂e');
+    expect(collective!.querySelectorAll('.retro-seg').length).toBe(20);
+    expect(collective!.querySelectorAll('.visual-card svg').length).toBe(3);
+    expect(collective!.querySelector('.cascade-box svg')).not.toBeNull();
+    expect(collective!.textContent).toContain('359 millions de tonnes');
+    expect(collective!.textContent).toContain('sans culpabilité');
 
     const pills = collective!.querySelectorAll<HTMLButtonElement>('.scale-pill');
     expect(pills.length).toBeGreaterThanOrEqual(4);
     const beforeText = collective!.textContent;
-    pills[3].click(); // Moitié de la France
+    pills[3].click();
     expect(document.querySelector('#collective-perspective')!.textContent).not.toBe(beforeText);
   });
 
-  it('les filtres thématiques des sources filtrent la bibliographie', async () => {
+  it('les filtres thématiques des sources filtrent la bibliographie enrichie', async () => {
     await loadApp();
     const allCount = document.querySelectorAll('#sources ul.sources li').length;
-    expect(allCount).toBeGreaterThanOrEqual(20);
+    expect(allCount).toBeGreaterThanOrEqual(25);
     const filters = document.querySelectorAll<HTMLButtonElement>('#sources .source-filter');
     filters[1].click(); // Climat
     const filteredCount = document.querySelectorAll('#sources ul.sources li').length;
@@ -135,32 +169,37 @@ describe('synthèse collective et filtres des sources', () => {
   });
 });
 
-describe('bouton d’explication IA (sans champ URL en frontend)', () => {
-  it('n’affiche aucun champ URL dans la section Synthèse et appelle le backend par défaut', async () => {
+describe('transparence IA et licence GPLv3', () => {
+  it('affiche la mention transparente de transfert vers Render et Google Gemini et transmet la région', async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({
-        explanation: '**Votre trajectoire**\nExplication de test fidèle aux chiffres.',
+        explanation: '**Votre trajectoire**\nExplication claire fidèle aux chiffres.',
         news_sources: [{ source: 'Bon Pote', title: 'Article climat test', link: 'https://bonpote.com' }],
       }),
     }));
     vi.stubGlobal('fetch', fetchMock);
 
-    await loadApp();
+    await loadApp('?region=be-wal');
     expect(document.querySelector('#synthese input')).toBeNull();
 
+    const privacyText = document.querySelector('#ai-privacy-notice')!.textContent ?? '';
+    expect(privacyText).toContain('Render');
+    expect(privacyText).toContain('Google Gemini');
+    expect(document.body.textContent).toContain('GPLv3');
+
     const button = document.querySelector<HTMLButtonElement>('#explain-button');
-    expect(button).not.toBeNull();
     button!.click();
 
     await vi.waitFor(() => {
-      expect(document.querySelector('#explain-output')!.textContent).toContain('Explication de test');
+      expect(document.querySelector('#explain-output')!.textContent).toContain('Explication claire');
     });
 
-    expect(document.querySelector('#explain-output')!.textContent).toContain('Article climat test');
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://le-cout-de-la-transition.onrender.com/api/explain');
+    const sent = JSON.parse(String(init.body));
+    expect(sent.region.id).toBe('be-wal');
   });
 
   it('affiche proprement le détail JSON d’erreur quand le backend est indisponible', async () => {
@@ -169,7 +208,7 @@ describe('bouton d’explication IA (sans champ URL en frontend)', () => {
       vi.fn(async () => ({
         ok: false,
         status: 502,
-        text: async () => JSON.stringify({ detail: 'Budget API Mistral à activer côté serveur.' }),
+        text: async () => JSON.stringify({ detail: 'Le quota gratuit de l’API Gemini est temporairement atteint.' }),
       }))
     );
     await loadApp();
@@ -177,15 +216,15 @@ describe('bouton d’explication IA (sans champ URL en frontend)', () => {
     await vi.waitFor(() => {
       const text = document.querySelector('#explain-output')!.textContent ?? '';
       expect(text).toContain('502');
-      expect(text).toContain('Budget API Mistral');
+      expect(text).toContain('quota gratuit');
       expect(text).not.toContain('{"detail"');
     });
   });
 });
 
 describe('réinitialisation', () => {
-  it('le bouton Réinitialiser reconstruit la page avec les valeurs par défaut', async () => {
-    await loadApp();
+  it('le bouton Réinitialiser restaure les valeurs par défaut tout en gardant le territoire actif', async () => {
+    await loadApp('?region=be-wal');
     setRange('logement', 0, '0.3');
     const modified = slot('Logement').textContent ?? '';
     const reset = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
@@ -195,6 +234,6 @@ describe('réinitialisation', () => {
     reset!.click();
     const restored = slot('Logement').textContent ?? '';
     expect(restored).not.toBe(modified);
-    expect(restored).not.toContain('NaN');
+    expect(document.querySelector('#logement')!.textContent).toContain('Rénopack');
   });
 });

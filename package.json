@@ -1,9 +1,30 @@
 {
   "name": "le-cout-de-la-transition",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.2.0",
+  "private": false,
   "type": "module",
-  "description": "Simulateur déterministe et sourcé du coût de la transition énergétique (transport, logement, alimentation, consommation).",
+  "license": "GPL-3.0-or-later",
+  "description": "Simulateur open source (Copyleft GPLv3), déterministe et sourcé du coût de la transition énergétique — France, Belgique (Wallonie & Bruxelles) et extensible multi-pays.",
+  "homepage": "https://kersz96.github.io/le-co-t-de-la-transition/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kersz96/le-co-t-de-la-transition.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Kersz96/le-co-t-de-la-transition/issues"
+  },
+  "keywords": [
+    "climat",
+    "transition-energetique",
+    "empreinte-carbone",
+    "open-source",
+    "copyleft",
+    "gplv3",
+    "france",
+    "belgique",
+    "wallonie",
+    "bruxelles"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",

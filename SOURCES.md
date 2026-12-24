@@ -12,9 +12,15 @@ niveau de fiabilité. Deux niveaux sont assumés et affichés dans l'interface :
 | --- | --- | --- |
 | GIEC / IPCC AR6 Synthesis Report (2023) | Trajectoire neutralité carbone 2050 (~2 tCO₂e/pers./an) ; chaque dixième de degré compte | [ipcc.ch](https://www.ipcc.ch/assessment-report/ar6/) |
 | Friedlingstein et al. — Global Carbon Budget 2025 | 38,1 GtCO₂ fossiles en 2025 (425,7 ppm) ; budgets résiduels : 170 Gt (+1,5 °C) et 1 055 Gt (+2 °C) | [globalcarbonbudget.org](https://globalcarbonbudget.org/gcb-2025/) |
-| Citepa — Rapport Secten édition 2026 | Émissions territoriales françaises : 359 MtCO₂e en 2025 | [citepa.org](https://www.citepa.org/le-rapport-secten-edition-2026-est-en-ligne/) |
+| Citepa — Rapport Secten édition 2026 | Émissions territoriales françaises : 359 millions de tonnes d'équivalent CO₂ en 2025 | [citepa.org](https://www.citepa.org/le-rapport-secten-edition-2026-est-en-ligne/) |
+| Climat.be (2026) — Inventaire national Belgique | Émissions territoriales belges : 98,0 millions de tonnes d'équivalent CO₂ en 2024 | [climat.be](https://climat.be/en-belgique/climat-et-emissions/emissions-des-gaz-a-effet-de-serre/historique) |
+| Elia (2025–2026) — Mix électrique belge | Intensité moyenne ~140 g de CO₂/kWh, +21 % de solaire en 2025 | [elia.be](https://www.elia.be/fr/newsroom/2025/12/20251226_press-release-electricity-mix) |
+| CREG (2026) — Prix résidentiels Belgique | Ordres de grandeur tout compris : électricité ~0,33 €/kWh, gaz ~0,10 €/kWh, mazout ~0,10 €/kWh | [creg.be](https://www.creg.be/fr/consommateurs/marche-de-lenergie/evolution-du-prix-de-lenergie-en-belgique-et-dans-les-pays-voisins) |
+| SPW Logement & SWCS (oct. 2026) — Wallonie | Réforme Rénopack / Rénoprêt (prêt 0 % jusqu'à 75 000 €, 10–45 % non remboursé sur PEB E–G) | [logement.wallonie.be](https://logement.wallonie.be/fr/page/je-renove) |
+| Bruxelles Environnement & Fonds du Logement (2026) | Primes RENOLUTION suspendues 2025–2026 ; relais ECORENO / prêt RENO-BOOST (0 % / 2,5 %) | [environnement.brussels](https://environnement.brussels/citoyen/services-et-demandes/primes-et-aides-financieres/le-credit-ecoreno) |
 | Ivanova et al., *Environmental Research Letters* (2020) | Méta-analyse des leviers individuels d’atténuation (mobilité, rénovation, alimentation végétale) | [IOPscience](https://iopscience.iop.org/article/10.1088/1748-9326/ab8589) |
-| Notz & Stroeve, *Science* (2016) | ~3 ± 0,3 m² de banquise arctique estivale perdue par tonne de CO₂ émise | [PubMed](https://pubmed.ncbi.nlm.nih.gov/27811286/) |
+| Notz & Stroeve, *Science* (2016) | ~3 ± 0,3 m² de banquise arctique estivale préservée par tonne de CO₂ évitée | [PubMed](https://pubmed.ncbi.nlm.nih.gov/27811286/) |
+| ONF / ADEME — Carbone forestier | Repère pédagogique : ~25 kg de CO₂ absorbés par arbre mature et par an | [onf.fr](https://www.onf.fr/onf/+/b44::le-carbone-en-foret-comment-ca-marche.html) |
 | ICCT (2025) — EU Passenger Car LCA Update | VE à batterie : −73 % d’émissions cycle de vie vs essence en Europe | [evbenefits.org](https://evbenefits.org/) |
 | RTE (2026) — Bilan électrique 2025 | Mix électrique français très bas-carbone, levier clé d’électrification (PAC, VE) | [rte-france.com](https://analysesetdonnees.rte-france.com/bilan-electrique-2025/synthese) |
 | AIE / IEA (2022 & WEO 2025) — *The Future of Heat Pumps* | Décarbonation du chauffage résidentiel par pompes à chaleur (> 500 MtCO₂/an en 2030) | [iea.org](https://www.iea.org/reports/the-future-of-heat-pumps) |

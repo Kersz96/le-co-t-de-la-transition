@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import {
   GOODS_CO2,
   GOODS_PRICE_EUR,
@@ -8,13 +10,6 @@ import type { CategoryResult, ConsommationInputs, FormulaTrace } from './types';
 
 /**
  * Consommation (biens durables) — formules explicites (CO₂ et budget).
- *
- * Chaque bien neuf est annualisé : empreinte de fabrication ÷ durée de
- * conservation, et prix neuf ÷ durée de conservation. Allonger la durée
- * de vie réduit mécaniquement l'empreinte ET la dépense annualisée.
- * La part de seconde main / reconditionné évite 70 % de l'empreinte de
- * production du neuf (ADEME 2022/2025) et réduit le prix d'achat d'environ
- * 40 % en moyenne (hypothèse indicative).
  */
 export function computeConsommation(input: ConsommationInputs): CategoryResult {
   const traces: FormulaTrace[] = [];
@@ -53,28 +48,28 @@ export function computeConsommation(input: ConsommationInputs): CategoryResult {
   const annualSavingsEur = currentCostEur - projectedCostEur;
 
   traces.push({
-    label: 'Empreinte annualisée actuelle (smartphone 2 ans, ordinateur 4 ans)',
+    label: 'Empreinte annuelle actuelle (smartphone gardé 2 ans, ordinateur 4 ans)',
     expression: `${GOODS_CO2.smartphone}/2 + ${GOODS_CO2.laptop}/4 + ${jeansPerYear} × ${GOODS_CO2.jeans}`,
     value: currentPerYear,
-    unit: 'kgCO2e/an',
+    unit: 'kg de CO₂/an',
     sourceIds: ['impactco2-biens', 'ademe-arcep-2025'],
   });
   traces.push({
-    label: 'Empreinte annualisée projetée (durées de vie allongées, part de seconde main)',
+    label: 'Empreinte annuelle projetée (durées allongées et part de seconde main)',
     expression: `(${GOODS_CO2.smartphone}/${smartphoneYears} + ${GOODS_CO2.laptop}/${laptopYears} + ${jeansPerYear}×${GOODS_CO2.jeans}) × (${round3(newShare)} + ${round3(secondHand)}×${round3(1 - SECOND_HAND_AVOIDED_SHARE)})`,
     value: projectedPerYear,
-    unit: 'kgCO2e/an',
+    unit: 'kg de CO₂/an',
     sourceIds: ['impactco2-biens', 'ademe-reconditionne'],
   });
   traces.push({
-    label: 'Budget annuel actuel (renouvellement neuf : smartphone 2 ans, ordinateur 4 ans)',
+    label: 'Budget annuel actuel (achats neufs : smartphone 2 ans, ordinateur 4 ans)',
     expression: `${smartphonePrice}/2 + ${laptopPrice}/4 + ${jeansPerYear} × ${jeansPrice}`,
     value: currentCostEur,
     unit: '€/an',
     sourceIds: ['hypotheses-modele'],
   });
   traces.push({
-    label: 'Budget annuel projeté (durées allongées + décote seconde main/reconditionné −40 %)',
+    label: 'Budget annuel projeté (durées allongées + économie reconditionné −40 %)',
     expression: `(${smartphonePrice}/${smartphoneYears} + ${laptopPrice}/${laptopYears} + ${jeansPerYear}×${jeansPrice}) × (${round3(newShare)} + ${round3(secondHand)}×${round3(1 - SECOND_HAND_PRICE_DISCOUNT)})`,
     value: projectedCostEur,
     unit: '€/an',

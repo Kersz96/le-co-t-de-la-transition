@@ -1,12 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import { describe, expect, it } from 'vitest';
-import { simulate, SOURCES } from '../src/engine/index';
 import { computeAlimentation } from '../src/engine/alimentation';
 import { computeConsommation } from '../src/engine/consommation';
+import { simulate, SOURCES } from '../src/engine/index';
 import { computeLogement } from '../src/engine/logement';
 import { computeTransport } from '../src/engine/transport';
 import type { SimulatorInputs } from '../src/engine/types';
+import { getRegion } from '../src/regions/index';
 
 const baseInputs: SimulatorInputs = {
+  regionId: 'fr',
   transport: {
     hasCar: true,
     carEnergy: 'essence',
@@ -53,20 +57,32 @@ describe('déterminisme', () => {
   });
 });
 
-describe('traçabilité des sources', () => {
-  it('chaque formule cite des sources existantes', () => {
-    const result = simulate(baseInputs);
-    const ids = new Set(SOURCES.map((s) => s.id));
-    for (const category of result.categories) {
-      expect(category.traces.length).toBeGreaterThan(0);
-      for (const trace of category.traces) {
-        expect(trace.sourceIds.length).toBeGreaterThan(0);
-        for (const id of trace.sourceIds) {
-          expect(ids.has(id)).toBe(true);
+describe('traçabilité des sources (multi-territoires)', () => {
+  it.each(['fr', 'be-wal', 'be-bru'] as const)(
+    'chaque formule cite des sources existantes pour le territoire %s',
+    (regionId) => {
+      const result = simulate({
+        ...baseInputs,
+        regionId,
+        logement: {
+          ...baseInputs.logement,
+          dpeClass: 'F',
+          insulationEffort: 0.25,
+          installHeatPump: true,
+        },
+      });
+      const ids = new Set(SOURCES.map((s) => s.id));
+      for (const category of result.categories) {
+        expect(category.traces.length).toBeGreaterThan(0);
+        for (const trace of category.traces) {
+          expect(trace.sourceIds.length).toBeGreaterThan(0);
+          for (const id of trace.sourceIds) {
+            expect(ids.has(id), `source inconnue ${id}`).toBe(true);
+          }
         }
       }
     }
-  });
+  );
 });
 
 describe('transport — valeurs de référence calculées à la main', () => {
@@ -80,7 +96,7 @@ describe('transport — valeurs de référence calculées à la main', () => {
     expect(r.investmentEur).toBe(0);
   });
 
-  it('projection : VE + 20 % vélo + 10 % bus', () => {
+  it('projection : voiture électrique + 20 % vélo + 10 % bus', () => {
     const r = computeTransport({
       ...baseInputs.transport,
       bikeShare: 0.2,
@@ -88,13 +104,9 @@ describe('transport — valeurs de référence calculées à la main', () => {
       switchToEv: true,
       evAidEur: 4000,
     });
-    // km restants : 12 000 × 0,7 = 8 400 ; facteur VE berline : 0,103 × 1,12 = 0,11536
-    // voiture : 8 400 × 0,11536 = 969,024 ; bus : 1 200 × 0,132 = 158,4 ; vélo : 0
     expect(r.projectedCo2Kg).toBeCloseTo(969.024 + 158.4, 6);
-    // coût projeté : 8 400 × 0,069 + 75 × 12 = 579,6 + 900 = 1 479,6 €
     expect(r.projectedCostEur).toBeCloseTo(1479.6, 6);
     expect(r.annualSavingsEur).toBeCloseTo(2124 - 1479.6, 6);
-    // investissement : 800 (vélo) + 30 000 (VE) ; aides : 4 000
     expect(r.investmentEur).toBe(30800);
     expect(r.aidsEur).toBe(4000);
     expect(r.paybackYears).toBeCloseTo(26800 / 644.4, 4);
@@ -107,7 +119,6 @@ describe('transport — valeurs de référence calculées à la main', () => {
 
   it('au-delà de 100 % de reports, les parts sont normalisées proportionnellement', () => {
     const r = computeTransport({ ...baseInputs.transport, bikeShare: 0.8, transitShare: 0.8 });
-    // parts normalisées : 50 % vélo, 50 % bus → 6 000 km en bus × 0,132 = 792 kg
     expect(r.projectedCo2Kg).toBeCloseTo(6000 * 0.132, 6);
   });
 
@@ -118,49 +129,112 @@ describe('transport — valeurs de référence calculées à la main', () => {
   });
 });
 
-describe('logement — valeurs de référence calculées à la main', () => {
-  it('situation actuelle : 100 m² DPE D au gaz', () => {
-    const r = computeLogement(baseInputs.logement);
-    // besoin : 100 × 250 = 25 000 kWh ; émissions : 25 000 × 0,227 = 5 675 kg
+describe('logement — France (MaPrimeRénov’ 2026) et Belgique (Wallonie & Bruxelles)', () => {
+  it('France — situation actuelle : 100 m² DPE D au gaz', () => {
+    const r = computeLogement(baseInputs.logement, getRegion('fr'));
     expect(r.currentCo2Kg).toBeCloseTo(5675, 6);
-    // coût : 25 000 × 0,118 = 2 950 €
     expect(r.currentCostEur).toBeCloseTo(2950, 6);
   });
 
-  it('projection : isolation 25 % + PAC (profil modeste)', () => {
-    const r = computeLogement({
-      ...baseInputs.logement,
-      insulationEffort: 0.25,
-      insulationAidPerM2Eur: 40,
-      installHeatPump: true,
-    });
-    // besoin résiduel : 25 000 × 0,75 = 18 750 kWh ; élec PAC : 18 750 / 3,5 = 5 357,142857 kWh
-    // émissions : 5 357,142857 × 0,056 = 300 kg
+  it('France — projection : isolation 25 % + pompe à chaleur (profil modeste)', () => {
+    const r = computeLogement(
+      {
+        ...baseInputs.logement,
+        insulationEffort: 0.25,
+        insulationAidPerM2Eur: 40,
+        installHeatPump: true,
+      },
+      getRegion('fr')
+    );
     expect(r.projectedCo2Kg).toBeCloseTo(300, 4);
-    // coût : 5 357,142857 × 0,26 = 1 392,857 €
     expect(r.projectedCostEur).toBeCloseTo(1392.857142857, 4);
-    // isolation : 80 m² × 180 € = 14 400 € ; aide : 80 × 40 = 3 200 €
-    // PAC : 14 500 € ; aide MPR profil modeste : 4 000 €
     expect(r.investmentEur).toBeCloseTo(14400 + 14500, 6);
     expect(r.aidsEur).toBeCloseTo(3200 + 4000, 6);
     expect(r.annualSavingsEur).toBeCloseTo(2950 - 1392.857142857, 4);
     expect(r.paybackYears).toBeCloseTo((28900 - 7200) / (2950 - 1392.857142857), 3);
   });
 
-  it('consommation saisie prioritaire sur l’estimation DPE', () => {
+  it('Wallonie — Rénopack (oct. 2026) : 35 % non remboursé en catégorie C2 pour PEB F', () => {
+    const wal = getRegion('be-wal');
+    const r = computeLogement(
+      {
+        ...baseInputs.logement,
+        dpeClass: 'F',
+        insulationEffort: 0.25,
+        insulationAidPerM2Eur: 0,
+        installHeatPump: true,
+        incomeProfile: 'modeste', // C2 = 35 %
+      },
+      wal
+    );
+    // Surface 100 m² × PEB F Wallonie (470 kWh/m²) = 47 000 kWh
+    expect(r.currentCo2Kg).toBeCloseTo(47000 * 0.227, 4);
+    // Investissement : 80×180 (14 400) + 14 500 = 28 900 € (sous plafond 75 000 €)
+    expect(r.investmentEur).toBeCloseTo(28900, 4);
+    // Part non remboursée Rénopack C2 : 35 % × 28 900 = 10 115 €
+    expect(r.aidsEur).toBeCloseTo(28900 * 0.35, 4);
+    // Électricité belge (140 g/kWh) sur besoin résiduel 47 000 × 0,75 / 3,5 = 10 071,43 kWh
+    expect(r.projectedCo2Kg).toBeCloseTo((47000 * 0.75 / 3.5) * 0.14, 3);
+  });
+
+  it('Wallonie — Rénopack non applicable sur PEB D (réservé aux logements E, F, G)', () => {
+    const r = computeLogement(
+      {
+        ...baseInputs.logement,
+        dpeClass: 'D',
+        insulationEffort: 0.25,
+        insulationAidPerM2Eur: 0,
+        installHeatPump: true,
+        incomeProfile: 'tres_modeste',
+      },
+      getRegion('be-wal')
+    );
+    expect(r.aidsEur).toBe(0);
+  });
+
+  it('Bruxelles — Primes RENOLUTION suspendues (0 € automatique) mais prime communale prise en compte', () => {
+    const bru = getRegion('be-bru');
+    const r0 = computeLogement(
+      {
+        ...baseInputs.logement,
+        dpeClass: 'F',
+        insulationEffort: 0.25,
+        insulationAidPerM2Eur: 0,
+        installHeatPump: true,
+      },
+      bru
+    );
+    expect(r0.aidsEur).toBe(0);
+    // PEB F Bruxelles = 310 kWh/m² → 31 000 kWh × 0,227 = 7 037 kg
+    expect(r0.currentCo2Kg).toBeCloseTo(31000 * 0.227, 4);
+
+    const rCommunal = computeLogement(
+      {
+        ...baseInputs.logement,
+        dpeClass: 'F',
+        insulationEffort: 0.25,
+        insulationAidPerM2Eur: 15,
+        installHeatPump: true,
+        heatPumpAidEur: 1000,
+      },
+      bru
+    );
+    expect(rCommunal.aidsEur).toBeCloseTo(80 * 15 + 1000, 4);
+  });
+
+  it('consommation saisie prioritaire sur l’estimation DPE/PEB', () => {
     const r = computeLogement({ ...baseInputs.logement, annualHeatingKwh: 10000 });
     expect(r.currentCo2Kg).toBeCloseTo(10000 * 0.227, 6);
   });
 
   it('effort d’isolation borné à 60 %', () => {
     const r = computeLogement({ ...baseInputs.logement, insulationEffort: 0.95 });
-    // besoin résiduel = 25 000 × 0,4 = 10 000 kWh → 10 000 × 0,227 = 2 270 kg
     expect(r.projectedCo2Kg).toBeCloseTo(2270, 6);
   });
 });
 
 describe('alimentation — valeurs de référence et volet financier', () => {
-  it('régime moyen : 2 100 kgCO2e/an/personne et budget de référence 3 720 €/an', () => {
+  it('régime moyen : 2 100 kg/an/personne et budget de référence 3 720 €/an (France)', () => {
     const r = computeAlimentation({ diet: 'carne_moyen', localFood: false, persons: 1 });
     expect(r.currentCo2Kg).toBe(2100);
     expect(r.projectedCo2Kg).toBe(2100);
@@ -172,7 +246,6 @@ describe('alimentation — valeurs de référence et volet financier', () => {
   it('végétarien + circuits courts : (2 100 − 1 120) − 170 = 810 kg et économie nette', () => {
     const r = computeAlimentation({ diet: 'vegetarien', localFood: true, persons: 1 });
     expect(r.projectedCo2Kg).toBeCloseTo(810, 6);
-    // 3 720 × 0,82 × 1,05 = 3 202,92 € → économie ~517,08 €/an
     expect(r.projectedCostEur).toBeCloseTo(3720 * 0.82 * 1.05, 4);
     expect(r.annualSavingsEur).toBeGreaterThan(500);
   });
@@ -198,7 +271,6 @@ describe('consommation — valeurs de référence et volet financier', () => {
     const r = computeConsommation(baseInputs.consommation);
     expect(r.currentCo2Kg).toBeCloseTo(135, 6);
     expect(r.projectedCo2Kg).toBeCloseTo(135, 6);
-    // 500/2 + 800/4 + 2×70 = 590 €
     expect(r.currentCostEur).toBeCloseTo(590, 6);
     expect(r.projectedCostEur).toBeCloseTo(590, 6);
     expect(r.annualSavingsEur).toBeCloseTo(0, 6);
@@ -206,9 +278,7 @@ describe('consommation — valeurs de référence et volet financier', () => {
 
   it('durées de vie allongées + 50 % seconde main réduisent CO₂ et budget', () => {
     const r = computeConsommation({ smartphoneYears: 5, laptopYears: 8, jeansPerYear: 2, secondHandShare: 0.5 });
-    // (70/5 + 200/8 + 50) × (0,5 + 0,5×0,3) = 89 × 0,65 = 57,85
     expect(r.projectedCo2Kg).toBeCloseTo(57.85, 6);
-    // (500/5 + 800/8 + 140) × (0,5 + 0,5×0,6) = 340 × 0,8 = 272 €
     expect(r.projectedCostEur).toBeCloseTo(272, 6);
     expect(r.annualSavingsEur).toBeCloseTo(318, 6);
   });

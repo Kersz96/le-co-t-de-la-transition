@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Tests du service d'explication Gemini (aucun appel réel au modèle ni au réseau)."""
 
 import sys
@@ -50,7 +51,7 @@ def test_explain_sans_cle_api(monkeypatch):
     assert "GEMINI_API_KEY" in response.json()["detail"]
 
 
-def test_explain_transmet_resultats_sources_et_actualites_au_modele(client, monkeypatch):
+def test_explain_transmet_region_resultats_sources_et_actualites_au_modele(client, monkeypatch):
     captured = {}
 
     def fake_call_model(messages):
@@ -60,6 +61,7 @@ def test_explain_transmet_resultats_sources_et_actualites_au_modele(client, monk
     monkeypatch.setattr(main, "call_model", fake_call_model)
 
     payload = {
+        "region": {"id": "be-wal", "label": "Belgique · Wallonie", "country": "Belgique"},
         "inputs": {"transport": {"kmPerYear": 12000}},
         "results": {"totalCurrentCo2Kg": 2929.92, "totalProjectedCo2Kg": 1127.424},
         "sources": [{"id": "ademe-voiture-2025", "reliability": "sourced"}],
@@ -74,8 +76,10 @@ def test_explain_transmet_resultats_sources_et_actualites_au_modele(client, monk
     system = captured["messages"][0]["content"]
     assert "N'invente AUCUN chiffre" in system
     assert "littérature scientifique" in system
-    assert "actualité" in system
+    assert "Rénopack" in system
+    assert "anti éco-anxiété" in system
     user = captured["messages"][1]["content"]
+    assert "be-wal" in user
     assert "2929.92" in user
     assert "1127.424" in user
     assert "ACTUALITES_CONTEXTE" in user
